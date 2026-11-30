@@ -310,7 +310,7 @@
         iconCreateFunction: c => { const m = c.getAllChildMarkers()[0]; return L.divIcon({ className: '', iconSize: [46, 46], html: `<div class="marker-cluster-photo" style="background-image:url(${thumb(m.p)})"><span>${c.getChildCount()}</span></div>` }); }
       });
       sortedByMile.forEach(p => { const m = L.marker([p.lat, p.lng], { icon: photoIcon(p, 40) }); m.p = p; m.on('click', () => openLightbox(sortedByMile, p.id)); m.bindTooltip(photoTip(p), { direction: 'top', offset: [0, -22], className: 'ph-tip', opacity: 1 }); cl.addLayer(m); });
-      xmap.addLayer(cl); xmap.cluster = cl;
+      xmap.cluster = cl; if (typeof xPhotosOn === 'undefined' || xPhotosOn) xmap.addLayer(cl);
       xmap.fitBounds(allBounds, { padding: [30, 30] });
     }
     setTimeout(() => xmap.invalidateSize(), 50);
@@ -361,7 +361,7 @@
   function stopPlay() {
     if (!play) return; cancelAnimationFrame(play.raf);
     xmap.removeLayer(play.trail); xmap.removeLayer(play.dot); xmap.removeLayer(play.pops);
-    xmap.addLayer(xmap.cluster); $('#xPlay').hidden = true; $('#playBtn').textContent = '▶ Play the run'; play = null;
+    if (xPhotosOn) xmap.addLayer(xmap.cluster); $('#xPlay').hidden = true; $('#playBtn').textContent = '▶ Play the run'; play = null;
   }
   $('#playBtn').onclick = () => play ? (stopPlay(), xmap.fitBounds(allBounds, { padding: [30, 30] })) : startPlay();
   $('#xpPause').onclick = () => { if (play.done) return startPlay(); play.paused = !play.paused; play.last = performance.now(); $('#xpPause').textContent = play.paused ? '▶' : '❚❚'; };
@@ -617,6 +617,18 @@
   }
   if (book.subtitle) $('#bookTitle').insertAdjacentHTML('afterend', `<p class="book-sub">${esc(book.subtitle)}</p>`);
 
+  // ---------- photo on/off toggles ----------
+  let xPhotosOn = true, dPhotosOn = true;
+  const setTog = (btn, on) => { btn.classList.toggle('on', on); btn.textContent = on ? '📷 Photos on' : '📷 Photos off'; };
+  $('#xPhotos').onclick = () => {
+    xPhotosOn = !xPhotosOn; setTog($('#xPhotos'), xPhotosOn);
+    if (!xmap || play) return;
+    xPhotosOn ? xmap.addLayer(xmap.cluster) : xmap.removeLayer(xmap.cluster);
+  };
+  $('#dPhotos').onclick = () => {
+    dPhotosOn = !dPhotosOn; setTog($('#dPhotos'), dPhotosOn);
+    $('#map').classList.toggle('no-photos', !dPhotosOn);
+  };
   // ---------- deep links ----------
   const h = location.hash;
   if (h.startsWith('#p-')) { const p = visible.find(x => x.id === h.slice(3)); if (p) openLightbox(byDay[p.day], p.id); }

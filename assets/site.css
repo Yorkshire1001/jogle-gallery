@@ -393,3 +393,7 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
   .hud-kit{padding:.4em .7em;font-size:.75rem}
   .hud-bars{display:none}
 }
+
+.tog:not(.on){background:rgba(30,30,30,.85)!important;color:#fff!important}
+#map.no-photos .pm{display:none}
+#map.no-photos .leaflet-tooltip.ph-tip{display:none}
