@@ -366,3 +366,30 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 .leaflet-tooltip.ph-tip img{display:block;max-width:none;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:4px;filter:var(--pop)}
 .leaflet-tooltip.ph-tip:before{border-top-color:#fff}
 .more{display:none}
+
+/* ---------- top nav + kit prominence ---------- */
+.topnav{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;color:#fff}
+.tn-brand{font:600 .9rem var(--sans);letter-spacing:.3em;text-decoration:none;color:#fff}
+.tn-links{display:flex;gap:1.6rem;align-items:center;font-size:.92rem}
+.tn-links a{color:rgba(255,255,255,.85);text-decoration:none}
+.tn-links a:hover{color:#fff}
+.tn-links .tn-kit{background:var(--route);color:#fff;padding:.6em 1.2em;border-radius:999px;font-weight:700;box-shadow:0 6px 20px rgba(255,91,31,.35)}
+.tn-links .tn-kit:hover{transform:translateY(-1px)}
+.hud-kit{background:var(--route);color:#fff;text-decoration:none;font-weight:700;font-size:.82rem;padding:.45em 1em;border-radius:999px;white-space:nowrap}
+.hud-kit:hover{filter:brightness(1.1)}
+#kitpromo{padding:10vh 6vw;border-top:1px solid var(--paper2)}
+.kp{display:grid;grid-template-columns:1.1fr 1fr;gap:4vw;align-items:center;text-decoration:none;color:inherit;background:linear-gradient(135deg,#2a1810,#151a18 60%);border:1px solid #4a2c1d;border-radius:22px;padding:clamp(24px,4vw,56px);transition:transform .25s,border-color .25s;max-width:1300px;margin:0 auto}
+.kp:hover{transform:translateY(-4px);border-color:var(--route)}
+.kp h2{font:400 clamp(2.2rem,5vw,4rem)/1 var(--serif);margin:0 0 1rem}
+.kp-text p:not(.eyebrow){font:300 1.2rem/1.6 var(--serif);color:var(--ink2);margin:0 0 1.6rem;max-width:46ch}
+.kp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kp-stats div{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px}
+.kp-stats b{display:block;font:400 clamp(1.6rem,2.6vw,2.3rem)/1 var(--serif);color:#ffb38f}
+.kp-stats span{font-size:.8rem;color:var(--ink2)}
+@media (max-width:900px){
+  .tn-links a:not(.tn-kit){display:none}
+  .kp{grid-template-columns:1fr}
+  .kp-stats{grid-template-columns:repeat(2,1fr)}
+  .hud-kit{padding:.4em .7em;font-size:.75rem}
+  .hud-bars{display:none}
+}

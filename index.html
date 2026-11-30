@@ -14,6 +14,10 @@
 <body>
 
 <!-- ============ HERO ============ -->
+<nav class="topnav" aria-label="Site">
+  <a href="#hero" class="tn-brand">JOGLE</a>
+  <div class="tn-links"><a href="#journey">The journey</a><a href="#angels">Trail angels</a><a href="#tally">Pies &amp; flat whites</a><a href="#book">The book</a><a href="kit.html" class="tn-kit">🎒 Kit list &amp; stats</a></div>
+</nav>
 <header id="hero">
   <div class="mosaic" id="mosaic" aria-hidden="true"></div>
   <div class="hero-shade"></div>
@@ -31,7 +35,6 @@
       <a href="#journey" class="btn primary">Begin the journey <span>↓</span></a>
       <button class="btn ghost" id="openExplore">Explore the map</button>
       <button class="btn ghost" id="openPlay">▶ Watch the whole run</button>
-      <a class="btn ghost" href="kit.html">Kit &amp; stats</a>
     </div>
   </div>
   <svg class="hero-route" id="heroRoute" viewBox="0 0 200 320" aria-hidden="true"><path id="heroPath"/><circle id="heroDot" r="3.2"/></svg>
@@ -54,6 +57,7 @@
 <div id="hud" aria-live="polite">
   <div class="hud-left"><button id="dayMenuBtn" class="daybtn" title="Jump to a day (or use ← → keys)"><b id="hudDay">Day 1</b><span class="caret">▾</span></button><span id="hudDate"></span></div>
   <div class="hud-bars" id="hudBars" title="Jump to any day"></div>
+  <a class="hud-kit" href="kit.html">🎒 Kit &amp; stats</a>
   <div class="hud-right"><span id="hudMile">Mile 0</span><span class="of"> / <span id="hudTotal"></span></span></div>
   <div class="hud-progress"><i id="hudProg"></i></div>
   <div id="dayMenu" hidden><div class="dm-head"><b>Jump to a day</b><span>Tip: use ← and → to move between days</span></div><div class="dm-grid" id="dmGrid"></div></div>
@@ -92,6 +96,26 @@
   <p class="tally-lede">Everything that fuelled, delayed or surprised the run, counted from 48 days of journal posts. Tap a tile to see which days it happened.</p>
   <div class="tally-grid" id="tallyGrid"></div>
   <div class="tally-detail" id="tallyDetail" hidden><div class="td-head"><b id="tdTitle"></b><span id="tdNote"></span></div><div class="td-bars" id="tdBars"></div></div>
+</section>
+
+<!-- ============ KIT TEASER ============ -->
+<section id="kitpromo">
+  <a class="kp" href="kit.html">
+    <div class="kp-text">
+      <p class="eyebrow dark">Planning your own End to End?</p>
+      <h2>The full kit list &amp; stats</h2>
+      <p>Everything I carried for 48 days, with honest reviews of what was brilliant and what's going in the bin, plus the numbers behind the whole run.</p>
+      <span class="btn primary">See the kit list &amp; stats →</span>
+    </div>
+    <div class="kp-stats">
+      <div><b>1,192</b><span>miles</span></div>
+      <div><b>2.3m</b><span>steps</span></div>
+      <div><b>25</b><span>nights in a tent</span></div>
+      <div><b>14</b><span>bits of kit reviewed</span></div>
+      <div><b>~9.5 kg</b><span>on my back</span></div>
+      <div><b>0</b><span>wild poos</span></div>
+    </div>
+  </a>
 </section>
 
 <!-- ============ NUMBERS ============ -->
