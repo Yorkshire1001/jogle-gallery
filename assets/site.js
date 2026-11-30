@@ -402,6 +402,216 @@
   const bc = photos.find(p => p.id === book.cover) || (byDay[48] || [])[0];
   if (bc) $('#bookCover').style.backgroundImage = `url(${full(bc)})`;
 
+  // =====================================================================
+  // EXTRAS: share, day menu & keys, climb profiles, slideshow, trail angels, tally
+  // =====================================================================
+  function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+  const baseURL = location.href.split('#')[0];
+  async function share(url, title) {
+    try { if (navigator.share) { await navigator.share({ title, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); toast('Link copied — paste it anywhere'); } catch (e) { window.prompt('Copy this link', url); }
+  }
+  const [kind, tally] = await Promise.all([
+    fetch('data/kindness.json?v=' + v).then(r => r.ok ? r.json() : []).catch(() => []),
+    fetch('data/tally.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]);
+  const kindByDay = {}; kind.forEach((k, i) => { k.i = i; (kindByDay[k.day] = kindByDay[k.day] || []).push(k); });
+  const goDay = n => { const el = document.getElementById('day-' + n); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+
+  // ---------- climb profile helpers ----------
+  function dayProfile(d) {
+    const pts = [];
+    d.runs.forEach(r => { const a = r.alt || []; const m0 = r.miles[0], m1 = r.miles[r.miles.length - 1]; a.forEach((h, i) => pts.push({ m: m0 + (m1 - m0) * i / Math.max(1, a.length - 1), h })); });
+    return pts;
+  }
+  function coordAt(d, mile) {
+    for (let k = 0; k < d.runs.length; k++) {
+      const r = d.runs[k], ms = r.miles;
+      if (mile <= ms[ms.length - 1] + 0.05 || k === d.runs.length - 1) {
+        let lo = 0, hi = ms.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (ms[mid] < mile) lo = mid + 1; else hi = mid; }
+        return r.coords[lo];
+      }
+    }
+  }
+  function buildProfile(sec, n) {
+    const d = dayMap[n], pts = dayProfile(d); if (pts.length < 3) return null;
+    const m0 = pts[0].m, m1 = pts[pts.length - 1].m, hs = pts.map(p => p.h), hmin = Math.min(...hs), hmax = Math.max(...hs);
+    const W = 600, H = 96, X = m => (m - m0) / (m1 - m0) * W, Y = h => H - 6 - (h - hmin) / ((hmax - hmin) || 1) * (H - 16);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + X(p.m).toFixed(1) + ',' + Y(p.h).toFixed(1)).join('');
+    const list = (byDay[n] || []).filter(p => p.mile != null);
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="prof-hint">Climb profile · drag along it to follow the run</div>
+      <div class="profile"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5b1f" stop-opacity=".55"/><stop offset="1" stop-color="#ff5b1f" stop-opacity="0"/></linearGradient></defs>
+        <path class="area" d="${line}L${W},${H}L0,${H}Z"/><path class="line" d="${line}" vector-effect="non-scaling-stroke"/>
+        ${list.map(p => `<circle class="pmark" cx="${X(Math.min(m1, Math.max(m0, p.mile))).toFixed(1)}" cy="${H - 2}" r="2.2"/>`).join('')}
+        <line class="cursor" x1="0" x2="0" y1="0" y2="${H}" vector-effect="non-scaling-stroke"/></svg>
+        <div class="prof-tip"></div></div>
+      <div class="prof-axis"><span>Mile ${fmt(m0)}</span><span>${fmt(Math.round(hmin * 3.281))}–${fmt(Math.round(hmax * 3.281))} ft</span><span>Mile ${fmt(m1)}</span></div>`;
+    const prof = wrap.querySelector('.profile'), cur = prof.querySelector('.cursor'), tip = prof.querySelector('.prof-tip');
+    let lastHl = null;
+    const at = e => {
+      const rc = prof.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - rc.left) / rc.width));
+      const mile = m0 + f * (m1 - m0);
+      let best = pts[0]; for (const p of pts) if (Math.abs(p.m - mile) < Math.abs(best.m - mile)) best = p;
+      cur.setAttribute('x1', f * W); cur.setAttribute('x2', f * W);
+      let near = null; for (const p of list) if (Math.abs(p.mile - mile) < 0.7 && (!near || Math.abs(p.mile - mile) < Math.abs(near.mile - mile))) near = p;
+      tip.innerHTML = `${near ? `<img src="${thumb(near)}">` : ''}<span>Mile ${fmt(mile, 1)}<br>${fmt(Math.round(best.h * 3.281))} ft</span>`;
+      tip.style.left = (f * 100) + '%';
+      prof.classList.add('on');
+      if (current !== n) setDay(n);
+      cancelAnimationFrame(runAnim);
+      const c = coordAt(d, mile); if (runner && c) runner.setLatLng(c);
+      if (lastHl) lastHl.classList.remove('hl');
+      lastHl = near ? markerEls[near.id] : null; if (lastHl) lastHl.classList.add('hl');
+      prof._near = near;
+    };
+    prof.addEventListener('pointerdown', e => { prof.setPointerCapture(e.pointerId); at(e); });
+    prof.addEventListener('pointermove', at);
+    prof.addEventListener('pointerleave', () => { prof.classList.remove('on'); if (lastHl) lastHl.classList.remove('hl'); });
+    prof.addEventListener('click', () => { if (prof._near) openLightbox(byDay[n], prof._near.id); });
+    return wrap;
+  }
+
+  // ---------- per-chapter additions ----------
+  $$('.chapter').forEach(sec => {
+    const n = +sec.dataset.day, story = $('.story', sec); if (!story) return;
+    const prof = buildProfile(sec, n); if (prof) story.before(prof);
+    const tools = document.createElement('div'); tools.className = 'ch-tools';
+    tools.innerHTML = `${(byDay[n] || []).length ? '<button class="play">▶ Slideshow</button>' : ''}<button class="share">Share this day</button>`;
+    story.before(tools);
+    const pl = $('.play', tools); if (pl) pl.onclick = () => openShow(n);
+    $('.share', tools).onclick = () => share(baseURL + '#day-' + n, `Day ${n}: ${dayTitle(n)}`);
+    const ks = kindByDay[n];
+    if (ks) {
+      const p = document.createElement('p'); p.className = 'angels-line';
+      p.innerHTML = `♥ Trail angels today: <b>${ks.map(k => esc(k.who)).join(', ')}</b>`;
+      p.onclick = () => { document.getElementById('angels').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => pickAngel(ks[0].i), 700); };
+      story.after(p);
+    }
+  });
+
+  // ---------- day menu + arrow keys ----------
+  const dm = $('#dayMenu');
+  $('#dmGrid').innerHTML = days.map(d => { const c = (byDay[d.day] || [])[0]; return `<a href="#day-${d.day}" data-d="${d.day}"><b>${d.day}</b>${c ? `<img src="${thumb(c)}" alt="">` : ''}<span>${esc(dayTitle(d.day))}</span></a>`; }).join('');
+  $('#dayMenuBtn').onclick = e => { e.stopPropagation(); dm.hidden = !dm.hidden; $$('#dmGrid a').forEach(a => a.classList.toggle('on', +a.dataset.d === current)); if (!dm.hidden) $('#dmGrid a.on')?.scrollIntoView({ block: 'nearest' }); };
+  $$('#dmGrid a').forEach(a => a.onclick = e => { e.preventDefault(); dm.hidden = true; goDay(a.dataset.d); });
+  document.addEventListener('click', e => { if (!dm.hidden && !dm.contains(e.target)) dm.hidden = true; });
+  document.addEventListener('keydown', e => {
+    if (e.target.matches && e.target.matches('input,textarea,select')) return;
+    if (!$('#show').hidden) {
+      if (e.key === 'Escape') closeShow(); else if (e.key === 'ArrowRight') showSlide(sh.i + 1); else if (e.key === 'ArrowLeft') showSlide(sh.i - 1); else if (e.key === ' ') togglePlay(); else return;
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (!lb.hidden || !$('#explore').hidden) return;
+    if (e.key === 'Escape' && !dm.hidden) { dm.hidden = true; return; }
+    const j = $('#journey').getBoundingClientRect();
+    if (j.top > window.innerHeight * .5 || j.bottom < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'j') { e.preventDefault(); goDay(Math.min(48, (current || 0) + 1)); }
+    if (e.key === 'ArrowLeft' || e.key === 'k') { e.preventDefault(); goDay(Math.max(1, (current || 1) - 1)); }
+  }, true);
+  $('#lbShare').onclick = () => { const p = lbList[lbI]; share(baseURL + '#p-' + p.id, `Day ${p.day}: ${dayTitle(p.day)}`); };
+
+  // ---------- slideshow ----------
+  let sh = null, shMap = null, shLine = null, shMk = null;
+  function openShow(n) {
+    const list = byDay[n] || []; if (!list.length) return;
+    sh = { n, list, i: 0, playing: true, t: null };
+    $('#show').hidden = false; document.body.style.overflow = 'hidden';
+    $('#shDay').textContent = 'Day ' + n; $('#shTitle').textContent = dayTitle(n); $('#shPlay').textContent = '❚❚';
+    $$('.sh-stage img').forEach(i => { i.classList.remove('on'); i.removeAttribute('src'); });
+    if (!shMap) { shMap = L.map('shMap', { zoomControl: false, attributionControl: false }); tiles.map().addTo(shMap); }
+    setTimeout(() => {
+      shMap.invalidateSize(); if (shLine) shLine.remove();
+      shLine = L.polyline(dayMap[n].runs.map(r => r.coords), { color: '#ff5b1f', weight: 4 }).addTo(shMap);
+      shMap.fitBounds(shLine.getBounds(), { padding: [12, 12] });
+      showSlide(0);
+    }, 60);
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+  }
+  function showSlide(i) {
+    if (!sh) return; const s = sh; s.i = (i + s.list.length) % s.list.length; const p = s.list[s.i];
+    const A = $('#shA'), B = $('#shB'), cur = A.classList.contains('on') ? A : B.classList.contains('on') ? B : null, nxt = cur === A ? B : A;
+    nxt.onload = () => { nxt.classList.remove('on'); void nxt.offsetWidth; nxt.classList.add('on'); if (cur) cur.classList.remove('on'); };
+    nxt.src = full(p);
+    $('#shCap').textContent = p.caption || '';
+    $('#shMeta').textContent = [p.t ? new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '', p.mile ? 'Mile ' + fmt(p.mile) + ' of ' + fmt(TOTAL) : ''].filter(Boolean).join(' · ');
+    $('#shCount').textContent = `${s.i + 1} / ${s.list.length}`;
+    $('#shProg').style.width = ((s.i + 1) / s.list.length * 100) + '%';
+    if (p.lat != null && shMap) {
+      if (shMk) shMk.remove();
+      shMk = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: '<div class="runner"></div>' }) }).addTo(shMap);
+      shMap.panTo([p.lat, p.lng], { animate: true, duration: 1 });
+    }
+    clearTimeout(s.t); if (s.playing) s.t = setTimeout(() => showSlide(s.i + 1), 5500);
+    new Image().src = full(s.list[(s.i + 1) % s.list.length]);
+  }
+  function togglePlay() { sh.playing = !sh.playing; $('#shPlay').textContent = sh.playing ? '❚❚' : '▶'; clearTimeout(sh.t); if (sh.playing) sh.t = setTimeout(() => showSlide(sh.i + 1), 2500); }
+  function closeShow() { if (sh) clearTimeout(sh.t); sh = null; $('#show').hidden = true; document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  $('#shClose').onclick = closeShow; $('#shPlay').onclick = togglePlay;
+  $('#shNext').onclick = () => showSlide(sh.i + 1); $('#shPrev').onclick = () => showSlide(sh.i - 1);
+  let stx = null; $('#show').addEventListener('touchstart', e => stx = e.touches[0].clientX, { passive: true });
+  $('#show').addEventListener('touchend', e => { if (stx == null || !sh) return; const dx = e.changedTouches[0].clientX - stx; if (Math.abs(dx) > 50) showSlide(sh.i + (dx < 0 ? 1 : -1)); stx = null; });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && sh) { /* stay open, just left fullscreen */ } });
+
+  // ---------- trail angels ----------
+  let angMap = null; const angMk = [];
+  if (tally) $('#angRaised').textContent = `£${fmt(tally.raised)} (£${fmt(tally.raisedGiftAid)} with Gift Aid)`;
+  $('#angList').innerHTML = kind.map(k => `<li data-i="${k.i}"><small>Day ${k.day}</small><b>${esc(k.who)}</b><p>${esc(k.what)}</p></li>`).join('');
+  function initAng() {
+    if (angMap || !kind.length) return;
+    angMap = L.map('angMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(angMap);
+    tiles.map().addTo(angMap);
+    L.polyline(all.map(p => [p[0], p[1]]), { color: '#ff5b1f', weight: 3, opacity: .7 }).addTo(angMap);
+    kind.forEach(k => {
+      const m = L.marker([k.lat, k.lng], { icon: L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: `<div class="heart">♥</div>` }) }).addTo(angMap);
+      m.bindPopup(`<b>${esc(k.who)}</b>Day ${k.day} · ${esc(dayTitle(k.day))}<br>${esc(k.what)}<br><a data-go="${k.day}">Read day ${k.day} →</a>`, { maxWidth: 260 });
+      m.on('click', () => pickAngel(k.i, true));
+      angMk[k.i] = m;
+    });
+    angMap.on('popupopen', e => { const a = e.popup.getElement().querySelector('[data-go]'); if (a) a.onclick = () => goDay(a.dataset.go); });
+    angMap.fitBounds(allBounds, { padding: [20, 20] });
+  }
+  function pickAngel(i, fromMap) {
+    initAng(); const k = kind[i]; if (!k) return;
+    $$('#angList li').forEach(li => li.classList.toggle('on', +li.dataset.i === i));
+    const li = $(`#angList li[data-i="${i}"]`); if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $$('.heart').forEach(h => h.classList.remove('on')); angMk[i]?.getElement()?.querySelector('.heart')?.classList.add('on');
+    if (!fromMap) angMap.flyTo([k.lat, k.lng], 10, { duration: .9 });
+    setTimeout(() => angMk[i]?.openPopup(), fromMap ? 0 : 950);
+  }
+  $$('#angList li').forEach(li => li.onclick = () => pickAngel(+li.dataset.i));
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { initAng(); setTimeout(() => angMap && angMap.invalidateSize(), 50); o.disconnect(); } }, { rootMargin: '300px' }).observe($('#angels'));
+
+  // ---------- tally ----------
+  if (tally) {
+    const grid = $('#tallyGrid');
+    grid.innerHTML = tally.tally.filter(t => t.total > 0).map(t => `<button class="tile" data-k="${t.key}"><div class="ic">${t.icon}</div><b data-n="${t.total}">0</b><span>${esc(t.label)}</span></button>`).join('');
+    new IntersectionObserver((es, o) => {
+      if (!es[0].isIntersecting) return; o.disconnect();
+      $$('.tile b', grid).forEach(b => { const target = +b.dataset.n, t0 = performance.now(); (function st(t) { const f = Math.min(1, (t - t0) / 1600), e = 1 - Math.pow(1 - f, 3); b.textContent = Math.round(target * e); if (f < 1) requestAnimationFrame(st); })(t0); });
+    }, { threshold: .2 }).observe(grid);
+    $$('.tile', grid).forEach(tile => tile.onclick = () => {
+      const t = tally.tally.find(x => x.key === tile.dataset.k);
+      const was = tile.classList.contains('on');
+      $$('.tile', grid).forEach(x => x.classList.remove('on'));
+      if (was) { $('#tallyDetail').hidden = true; return; }
+      tile.classList.add('on'); $('#tallyDetail').hidden = false;
+      const nd = t.perDay.filter(x => x).length, mx = Math.max(...t.perDay, 1);
+      $('#tdTitle').textContent = `${t.icon} ${t.total} ${t.label}`;
+      $('#tdNote').textContent = `on ${nd} of the 48 days · tap a bar to read that day`;
+      $('#tdBars').innerHTML = t.perDay.map((c, i) => `<i class="${c ? 'has' : ''}" data-d="${i + 1}" data-t="Day ${i + 1}: ${c}" style="height:${c ? Math.max(14, c / mx * 100) : 3}%"></i>`).join('');
+      $$('#tdBars i').forEach(b => b.onclick = () => goDay(b.dataset.d));
+    });
+  }
+
+  // ---------- real book cover ----------
+  if (book.coverImage) {
+    const bcv = $('#bookCover'); bcv.classList.add('real'); bcv.style.backgroundImage = '';
+    bcv.innerHTML = `<div class="spine"></div><img src="${esc(book.coverImage)}" alt="${esc(book.title || 'Book cover')}">`;
+  }
+  if (book.subtitle) $('#bookTitle').insertAdjacentHTML('afterend', `<p class="book-sub">${esc(book.subtitle)}</p>`);
+
   // ---------- deep links ----------
   const h = location.hash;
   if (h.startsWith('#p-')) { const p = visible.find(x => x.id === h.slice(3)); if (p) openLightbox(byDay[p.day], p.id); }

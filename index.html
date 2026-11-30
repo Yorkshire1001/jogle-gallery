@@ -31,6 +31,7 @@
       <a href="#journey" class="btn primary">Begin the journey <span>↓</span></a>
       <button class="btn ghost" id="openExplore">Explore the map</button>
       <button class="btn ghost" id="openPlay">▶ Watch the whole run</button>
+      <a class="btn ghost" href="kit.html">Kit &amp; stats</a>
     </div>
   </div>
   <svg class="hero-route" id="heroRoute" viewBox="0 0 200 320" aria-hidden="true"><path id="heroPath"/><circle id="heroDot" r="3.2"/></svg>
@@ -51,10 +52,11 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" aria-live="polite">
-  <div class="hud-left"><b id="hudDay">Day 1</b><span id="hudDate"></span></div>
+  <div class="hud-left"><button id="dayMenuBtn" class="daybtn" title="Jump to a day (or use ← → keys)"><b id="hudDay">Day 1</b><span class="caret">▾</span></button><span id="hudDate"></span></div>
   <div class="hud-bars" id="hudBars" title="Jump to any day"></div>
   <div class="hud-right"><span id="hudMile">Mile 0</span><span class="of"> / <span id="hudTotal"></span></span></div>
   <div class="hud-progress"><i id="hudProg"></i></div>
+  <div id="dayMenu" hidden><div class="dm-head"><b>Jump to a day</b><span>Tip: use ← and → to move between days</span></div><div class="dm-grid" id="dmGrid"></div></div>
 </div>
 
 <!-- ============ JOURNEY ============ -->
@@ -69,6 +71,28 @@
     <div class="map-legend"><span class="lg done"></span>run so far <span class="lg now"></span>today <span class="lg todo"></span>still to come</div>
   </div>
 </main>
+
+<!-- ============ TRAIL ANGELS ============ -->
+<section id="angels">
+  <div class="ang-head">
+    <p class="eyebrow dark">Trail angels</p>
+    <h2>The kindness of strangers</h2>
+    <p class="ang-lede">Free breakfasts, cups of tea at dawn, a bed for the night, change handed through a car window. These are the people who kept the legs moving, and helped raise <b id="angRaised"></b> for Marie Curie.</p>
+  </div>
+  <div class="ang-body">
+    <ol class="ang-list" id="angList"></ol>
+    <div class="ang-mapwrap"><div id="angMap"></div></div>
+  </div>
+</section>
+
+<!-- ============ TALLY ============ -->
+<section id="tally">
+  <p class="eyebrow dark">From the daily journal</p>
+  <h2>The run in pies and flat whites</h2>
+  <p class="tally-lede">Everything that fuelled, delayed or surprised the run, counted from 48 days of journal posts. Tap a tile to see which days it happened.</p>
+  <div class="tally-grid" id="tallyGrid"></div>
+  <div class="tally-detail" id="tallyDetail" hidden><div class="td-head"><b id="tdTitle"></b><span id="tdNote"></span></div><div class="td-bars" id="tdBars"></div></div>
+</section>
 
 <!-- ============ NUMBERS ============ -->
 <section id="numbers">
@@ -95,6 +119,7 @@
 </section>
 
 <footer>
+  <p class="foot-links"><a href="#journey">The journey</a> · <a href="#angels">Trail angels</a> · <a href="#tally">Pies &amp; flat whites</a> · <a href="kit.html">Kit &amp; stats</a></p>
   <p>Route and stats from Strava · Maps © Esri, HERE, Garmin, OpenStreetMap contributors · Photographs © the author</p>
 </footer>
 
@@ -108,9 +133,20 @@
     <figcaption>
       <div class="lb-meta"><b id="lbDay"></b><span id="lbWhen"></span><span id="lbMile"></span></div>
       <p id="lbCap"></p>
-      <div class="lb-foot"><div id="lbMap"></div><div class="lb-actions"><span id="lbCount"></span><button id="lbShowMap">Show on map</button></div></div>
+      <div class="lb-foot"><div id="lbMap"></div><div class="lb-actions"><span id="lbCount"></span><span><button id="lbShare">Share</button> <button id="lbShowMap">Show on map</button></span></div></div>
     </figcaption>
   </figure>
+</div>
+
+<!-- ============ SLIDESHOW ============ -->
+<div id="show" hidden>
+  <div class="sh-stage"><img id="shA" alt=""><img id="shB" alt=""></div>
+  <div class="sh-shade"></div>
+  <div class="sh-top"><div><b id="shDay"></b><span id="shTitle"></span></div><button id="shClose" aria-label="Close">×</button></div>
+  <div class="sh-cap"><p id="shCap"></p><span id="shMeta"></span></div>
+  <div class="sh-map"><div id="shMap"></div></div>
+  <div class="sh-ctl"><button id="shPrev">‹</button><button id="shPlay">❚❚</button><button id="shNext">›</button><span id="shCount"></span></div>
+  <div class="sh-bar"><i id="shProg"></i></div>
 </div>
 
 <!-- ============ EXPLORE ============ -->
