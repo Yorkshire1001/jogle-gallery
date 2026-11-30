@@ -140,7 +140,7 @@
 
   // ---------- map ----------
   const tiles = {
-    map: () => L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap, © CARTO', subdomains: 'abcd', maxZoom: 19 }),
+    map: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Map © Esri, HERE, Garmin, © OpenStreetMap contributors', maxZoom: 18 }),
     sat: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Imagery © Esri', maxZoom: 18 })
   };
   const map = L.map('map', { zoomControl: false, scrollWheelZoom: false, attributionControl: true }).setView([55.5, -3.5], 6);
