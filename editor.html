@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23ff5b1f%22/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gallery editor — JOGLE</title>
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="assets/editor.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Gallery editor <span>JOGLE</span></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="actions">
+    <label class="btn" title="Add new photos to the gallery">＋ Add photos<input type="file" id="addFiles" accept="image/jpeg,image/png,image/heic" multiple hidden></label>
+    <button class="btn" id="siteTextBtn">Site text</button>
+    <button class="btn" id="downloadBtn" title="Download the gallery settings file">Download</button>
+    <button class="btn primary" id="publishBtn">Publish to website</button>
+    <a class="btn ghost" href="./" target="_blank">View site ↗</a>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="days" id="days"></nav>
+
+  <main class="main">
+    <div class="dayhead">
+      <div class="dh-top">
+        <div class="dh-label" id="dhLabel"></div>
+        <div class="dh-stats" id="dhStats"></div>
+      </div>
+      <input id="dayTitle" class="dayTitle" placeholder="Chapter title (e.g. “Wind, rain and the Flow Country”)">
+      <textarea id="dayStory" class="dayStory" rows="4" placeholder="The story for this day — paste a passage from the book, or a few lines. Leave a blank line between paragraphs."></textarea>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="filter">
+        <button data-f="all" class="on">All</button><button data-f="shown">On the site</button><button data-f="hidden">Hidden</button><button data-f="similar">Similar shots</button>
+      </div>
+      <div class="tb-right">
+        <span class="hint">Click to select · Shift/⌘-click for several · Drag to reorder, or onto a day to move · <kbd>H</kbd> hide/show · <kbd>C</kbd> cover</span>
+        <input type="range" id="zoom" min="110" max="320" value="170" title="Thumbnail size">
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </main>
+
+  <aside class="inspector" id="inspector">
+    <div class="empty">Select a photo to edit its caption, move it to another day, or hide it.</div>
+  </aside>
+</div>
+
+<!-- site text dialog -->
+<dialog id="siteDlg">
+  <form method="dialog">
+    <h3>Site text</h3>
+    <label>Site title<input name="title"></label>
+    <label>Subtitle<input name="subtitle"></label>
+    <label>Introduction<textarea name="intro" rows="5"></textarea></label>
+    <h4>The book</h4>
+    <label>Book title<input name="book_title"></label>
+    <label>Book blurb<textarea name="book_blurb" rows="4"></textarea></label>
+    <label>Link to buy / pre-order (optional)<input name="book_link" placeholder="https://"></label>
+    <p class="small">Book cover photo and hero photos can be set from any photo's panel on the right.</p>
+    <div class="dlg-actions"><button value="cancel" class="btn">Cancel</button><button value="ok" class="btn primary">Save</button></div>
+  </form>
+</dialog>
+
+<!-- publish dialog -->
+<dialog id="pubDlg">
+  <form method="dialog" id="pubForm">
+    <h3>Publish to your website</h3>
+    <p class="small">This saves your changes straight to your GitHub repository. The live site updates about a minute later.</p>
+    <label>Repository<input name="repo" placeholder="owner/repository"></label>
+    <label>GitHub access token<input name="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+    <details class="small"><summary>How do I get a token? (one-off, 2 minutes)</summary>
+      <ol>
+        <li>On GitHub go to <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+        <li>Repository access: <b>Only select repositories</b> → pick this gallery's repository.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Generate, copy it and paste it above. It is remembered in this browser only.</li>
+      </ol></details>
+    <div id="pubLog" class="log"></div>
+    <div class="dlg-actions"><button value="cancel" class="btn" id="pubCancel">Close</button><button type="button" class="btn primary" id="pubGo">Publish now</button></div>
+  </form>
+</dialog>
+
+<div id="preview" hidden><img id="pvImg" alt=""><button id="pvClose">×</button></div>
+
+<script src="assets/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23ff5b1f%22/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>John o'Groats to Land's End — the run, in photographs</title>
+<meta name="description" content="An interactive photo journal of a 48-day run from John o'Groats to Land's End: every photo placed on the map where it was taken.">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header id="hero">
+  <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+  <div class="hero-shade"></div>
+  <div class="hero-inner">
+    <p class="eyebrow"><span>58.64°N</span><span class="arrow">→</span><span>50.07°N</span></p>
+    <h1 id="siteTitle">John o'Groats<br><em>to</em> Land's End</h1>
+    <p class="lede" id="siteSubtitle"></p>
+    <div class="hero-stats">
+      <div><b data-count="miles">0</b><span>miles</span></div>
+      <div><b data-count="days">0</b><span>days</span></div>
+      <div><b data-count="feet">0</b><span>feet climbed</span></div>
+      <div><b data-count="photos">0</b><span>photographs</span></div>
+    </div>
+    <div class="hero-cta">
+      <a href="#journey" class="btn primary">Begin the journey <span>↓</span></a>
+      <button class="btn ghost" id="openExplore">Explore the map</button>
+      <button class="btn ghost" id="openPlay">▶ Watch the whole run</button>
+    </div>
+  </div>
+  <svg class="hero-route" id="heroRoute" viewBox="0 0 200 320" aria-hidden="true"><path id="heroPath"/><circle id="heroDot" r="3.2"/></svg>
+  <div class="scroll-cue">scroll</div>
+</header>
+
+<!-- ============ INTRO ============ -->
+<section id="intro">
+  <div class="intro-text">
+    <p class="dropcap" id="siteIntro"></p>
+  </div>
+  <div class="how">
+    <div><i>①</i><p><b>Read the chapter</b> in the book.</p></div>
+    <div><i>②</i><p><b>Find the day</b> here — every photo sits on the map where it was taken.</p></div>
+    <div><i>③</i><p><b>Tap any photo</b> to see it full-size, with the mile it was taken at.</p></div>
+  </div>
+</section>
+
+<!-- ============ HUD ============ -->
+<div id="hud" aria-live="polite">
+  <div class="hud-left"><b id="hudDay">Day 1</b><span id="hudDate"></span></div>
+  <div class="hud-bars" id="hudBars" title="Jump to any day"></div>
+  <div class="hud-right"><span id="hudMile">Mile 0</span><span class="of"> / <span id="hudTotal"></span></span></div>
+  <div class="hud-progress"><i id="hudProg"></i></div>
+</div>
+
+<!-- ============ JOURNEY ============ -->
+<main id="journey">
+  <div class="chapters" id="chapters"></div>
+  <div class="mapcol">
+    <div id="map"></div>
+    <div class="map-ui">
+      <button id="layerBtn" title="Switch map style">Satellite</button>
+      <button id="exploreBtn2" title="Open the full map">⤢ Full map</button>
+    </div>
+    <div class="map-legend"><span class="lg done"></span>run so far <span class="lg now"></span>today <span class="lg todo"></span>still to come</div>
+  </div>
+</main>
+
+<!-- ============ NUMBERS ============ -->
+<section id="numbers">
+  <h2>The run in numbers</h2>
+  <div class="bignums" id="bignums"></div>
+  <div class="chart-wrap">
+    <div class="chart-head"><h3>Every day, end to end</h3>
+      <div class="seg"><button class="on" data-m="mi">Miles</button><button data-m="ft">Climb</button><button data-m="ph">Photos</button></div></div>
+    <div id="dayChart"></div>
+    <p class="chart-note">Tap a bar to jump to that day.</p>
+  </div>
+  <div class="summits" id="summits"></div>
+</section>
+
+<!-- ============ BOOK ============ -->
+<section id="book">
+  <div class="book-cover" id="bookCover"><div class="spine"></div><div class="bc-title" id="bookTitle2"></div><div class="bc-sub">John o'Groats → Land's End</div></div>
+  <div class="book-text">
+    <p class="eyebrow dark">The book</p>
+    <h2 id="bookTitle"></h2>
+    <p id="bookBlurb"></p>
+    <a id="bookLink" class="btn primary" target="_blank" rel="noopener">Find the book</a>
+  </div>
+</section>
+
+<footer>
+  <p>Route and stats from Strava · Map © OpenStreetMap contributors, © CARTO, Esri · Photographs © the author</p>
+</footer>
+
+<!-- ============ LIGHTBOX ============ -->
+<div id="lightbox" hidden>
+  <button class="lb-close" aria-label="Close">×</button>
+  <button class="lb-prev" aria-label="Previous">‹</button>
+  <button class="lb-next" aria-label="Next">›</button>
+  <figure>
+    <div class="lb-imgwrap"><img id="lbImg" alt=""></div>
+    <figcaption>
+      <div class="lb-meta"><b id="lbDay"></b><span id="lbWhen"></span><span id="lbMile"></span></div>
+      <p id="lbCap"></p>
+      <div class="lb-foot"><div id="lbMap"></div><div class="lb-actions"><span id="lbCount"></span><button id="lbShowMap">Show on map</button></div></div>
+    </figcaption>
+  </figure>
+</div>
+
+<!-- ============ EXPLORE ============ -->
+<div id="explore" hidden>
+  <div id="xmap"></div>
+  <div class="x-top">
+    <div class="x-title">The whole route · <span id="xCount"></span> photos</div>
+    <div class="x-actions">
+      <button id="playBtn">▶ Play the run</button>
+      <button id="xLayer">Satellite</button>
+      <button id="xClose">Close ×</button>
+    </div>
+  </div>
+  <div class="x-play" id="xPlay" hidden>
+    <div class="xp-head"><b id="xpDay">Day 1</b><span id="xpMile">Mile 0</span><span id="xpDate"></span></div>
+    <div class="xp-strip" id="xpStrip"></div>
+    <div class="xp-bar"><i id="xpProg"></i></div>
+    <div class="xp-ctl"><button id="xpPause">❚❚</button><button id="xpSlow">−</button><span id="xpSpeed">1×</span><button id="xpFast">+</button></div>
+  </div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/leaflet.markercluster.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
