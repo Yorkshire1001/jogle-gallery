@@ -21,14 +21,14 @@
     fetch('data/photos.json?v=' + v).then(r => r.json()),
     fetch('data/gallery.json?v=' + v).then(r => r.json())
   ]);
-  let G = structuredClone(galleryServer), P = structuredClone(photosServer), pending = [], restored = false;
+  let G = structuredClone(galleryServer), P = structuredClone(photosServer), pending = [], deleted = [], restored = false;
   const draft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
   if (draft && draft.base === JSON.stringify(galleryServer).length + ':' + photosServer.length) {
     if (confirm('You have unpublished changes from ' + new Date(draft.ts).toLocaleString('en-GB') + '. Carry on with them?\n\n(Cancel throws them away.)')) {
-      G = draft.G; P = draft.P; pending = draft.pending || []; restored = true;
+      G = draft.G; P = draft.P; pending = draft.pending || []; deleted = draft.deleted || []; restored = true;
     } else { localStorage.removeItem(DRAFT); }
   } else if (draft) {
-    if (confirm('There are unpublished changes saved in this browser, but the website has been updated since. Load your saved changes anyway?')) { G = draft.G; P = draft.P; pending = draft.pending || []; restored = true; }
+    if (confirm('There are unpublished changes saved in this browser, but the website has been updated since. Load your saved changes anyway?')) { G = draft.G; P = draft.P; pending = draft.pending || []; deleted = draft.deleted || []; restored = true; }
   }
   const blobURL = {};
   for (const id of pending) { const t = await blobGet(id + ':thumb'); const f = await blobGet(id + ':full'); if (t) blobURL[id] = URL.createObjectURL(t); if (f) blobURL[id + ':full'] = URL.createObjectURL(f); }
@@ -47,8 +47,8 @@
   let dirty = false;
   function changed() {
     dirty = true;
-    localStorage.setItem(DRAFT, JSON.stringify({ G, P, pending, ts: Date.now(), base: baseSig }));
-    $('#status').textContent = 'Unpublished changes — saved in this browser' + (pending.length ? ` · ${pending.length} new photo(s) waiting` : '');
+    localStorage.setItem(DRAFT, JSON.stringify({ G, P, pending, deleted, ts: Date.now(), base: baseSig }));
+    $('#status').textContent = 'Unpublished changes — saved in this browser' + (pending.length ? ` · ${pending.length} new photo(s) waiting` : '') + (deleted.length ? ` · ${deleted.length} in the bin` : '');
     $('#status').classList.add('dirty');
   }
   function clean(msg) { dirty = false; $('#status').textContent = msg || 'All changes published'; $('#status').classList.remove('dirty'); }
@@ -57,8 +57,10 @@
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- helpers ----------
+  const isDel = p => deleted.includes(p.id);
   function photosFor(key) {
-    const list = P.filter(p => keyOf(dayOf(p)) === key);
+    if (key === 'bin') return P.filter(isDel);
+    const list = P.filter(p => !isDel(p) && keyOf(dayOf(p)) === key);
     const ord = G.order[key];
     const pos = ord ? Object.fromEntries(ord.map((id, i) => [id, i])) : {};
     return list.sort((a, b) => (pos[a.id] ?? 1e6) - (pos[b.id] ?? 1e6) || (a.t || '~').localeCompare(b.t || '~') || a.id.localeCompare(b.id));
@@ -82,10 +84,12 @@
     });
     const un = photosFor('u');
     const unsorted = `<h4>Needs a day</h4><div class="day unsorted ${curKey === 'u' ? 'on' : ''}" data-k="u"><div class="ph"></div><div class="t"><b>Unsorted</b><small>No date or location</small></div><div class="n"><b>${un.length}</b></div></div>`;
-    $('#days').innerHTML = '<h4>Days</h4>' + rows.join('') + unsorted;
+    const bin = deleted.length ? `<h4>Bin</h4><div class="day bin ${curKey === 'bin' ? 'on' : ''}" data-k="bin"><div class="ph" style="display:flex;align-items:center;justify-content:center;font-size:20px">🗑</div><div class="t"><b>Deleted</b><small>Removed when you publish</small></div><div class="n"><b>${deleted.length}</b></div></div>` : '';
+    $('#days').innerHTML = '<h4>Days</h4>' + rows.join('') + unsorted + bin;
     $$('#days .day').forEach(el => {
       el.onclick = () => { curKey = el.dataset.k; sel.clear(); render(); $('.main').scrollTop = 0; };
       el.ondragover = e => { e.preventDefault(); el.classList.add('drop'); };
+      if (el.dataset.k === 'bin') { el.ondrop = e => { e.preventDefault(); el.classList.remove('drop'); deletePhotos(JSON.parse(e.dataTransfer.getData('text/plain') || '[]')); }; return; }
       el.ondragleave = () => el.classList.remove('drop');
       el.ondrop = e => { e.preventDefault(); el.classList.remove('drop'); const ids = JSON.parse(e.dataTransfer.getData('text/plain') || '[]'); moveTo(ids, el.dataset.k); };
     });
@@ -96,9 +100,10 @@
   function renderHead() {
     const d = dayMap[curKey];
     const tEl = $('#dayTitle'), sEl = $('#dayStory');
-    const editable = curKey !== 'u';
+    const editable = curKey !== 'u' && curKey !== 'bin';
     tEl.disabled = sEl.disabled = !editable;
-    $('#dhLabel').textContent = curKey === 'u' ? 'Unsorted photos — move them to a day, or leave them here (they are not shown on the site)' : curKey === '0' ? 'Prologue · before the start' : `Day ${curKey} · ${new Date(d.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    tEl.style.display = sEl.style.display = editable ? '' : 'none';
+    $('#dhLabel').textContent = curKey === 'bin' ? 'Bin — these photos will be permanently deleted from the website and GitHub when you publish. Select one and press Restore to keep it.' : curKey === 'u' ? 'Unsorted photos — move them to a day, or leave them here (they are not shown on the site)' : curKey === '0' ? 'Prologue · before the start' : `Day ${curKey} · ${new Date(d.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
     $('#dhStats').textContent = d ? `${fmt(d.mi, 1)} mi · ${fmt(d.ft)} ft · ${d.region}${d.runs.length > 1 ? ' · 2 runs' : ''} · Strava: “${d.strava_titles.join('” / “')}”` : '';
     const info = G.days[curKey] || {};
     tEl.value = info.title || ''; sEl.value = info.story || '';
@@ -175,6 +180,19 @@
     toast(`Moved ${ids.length} photo${ids.length > 1 ? 's' : ''} to ${key === 'u' ? 'Unsorted' : key === '0' ? 'the prologue' : 'day ' + key}`);
     sel.clear(); changed(); render();
   }
+  function deletePhotos(ids) {
+    ids = ids.filter(id => !deleted.includes(id)); if (!ids.length) return;
+    deleted.push(...ids); sel.clear(); changed(); render();
+    const t = document.createElement('div'); t.className = 'toast';
+    t.innerHTML = `Moved ${ids.length} photo${ids.length > 1 ? 's' : ''} to the bin <button style="margin-left:10px;background:#fff;color:#111;border:0;border-radius:999px;padding:2px 10px;font-weight:700;cursor:pointer">Undo</button>`;
+    t.querySelector('button').onclick = () => { restorePhotos(ids); t.remove(); };
+    document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
+  }
+  function restorePhotos(ids) {
+    deleted = deleted.filter(id => !ids.includes(id)); sel.clear();
+    if (curKey === 'bin' && !deleted.length) curKey = '1';
+    changed(); render(); toast(`Restored ${ids.length} photo${ids.length > 1 ? 's' : ''}`);
+  }
   function setCover(id) {
     const k = keyOf(dayOf(P.find(p => p.id === id)));
     (G.days[k] = G.days[k] || {}).cover = G.days[k].cover === id ? undefined : id;
@@ -196,7 +214,10 @@
       box.innerHTML = `<h4>${ids.length} photos selected</h4><div class="multi">${ps.slice(0, 16).map(p => `<img src="${thumb(p)}">`).join('')}</div>
         <div class="toggle"><button class="show ${!allHidden ? 'on' : ''}" data-a="show">Show all</button><button class="hide ${allHidden ? 'on' : ''}" data-a="hide">Hide all</button></div>
         <h4>Move to</h4><select id="moveSel">${dayOptions(curKey)}</select>
-        <div class="row"><button class="btn" id="clearSel">Clear selection</button></div>`;
+        <div class="row"><button class="btn" id="clearSel">Clear selection</button></div>
+        <div class="row" style="margin-top:18px">${curKey === 'bin' ? `<button class="btn primary" id="restoreBtn">↩ Restore ${ids.length} photos</button>` : `<button class="btn danger" id="delBtn">🗑 Delete ${ids.length} photos</button>`}</div>`;
+      if ($('#delBtn')) $('#delBtn').onclick = () => deletePhotos(ids);
+      if ($('#restoreBtn')) $('#restoreBtn').onclick = () => restorePhotos(ids);
       $('[data-a=show]', box).onclick = () => toggleHidden(ids, false);
       $('[data-a=hide]', box).onclick = () => toggleHidden(ids, true);
       $('#moveSel').onchange = e => moveTo(ids, e.target.value);
@@ -216,6 +237,7 @@
         <button class="btn small" id="bookBtn">${G.book.cover === p.id ? '✓ Book cover' : 'Use as book cover'}</button>
       </div>
       <div class="row"><button class="btn small" id="upBtn">↑ Earlier</button><button class="btn small" id="downBtn">↓ Later</button></div>
+      <div class="row" style="margin-top:14px">${isDel(p) ? '<button class="btn primary" id="restoreBtn">↩ Restore this photo</button>' : '<button class="btn danger" id="delBtn">🗑 Delete photo</button>'}</div>
       <div class="info">${p.t ? new Date(p.t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'No date in photo'}<br>
       ${p.lat != null ? `${p.approx ? 'Approx. position (from time)' : 'GPS'}: ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}${p.mile != null ? ` · mile ${fmt(p.mile)}` : ''}` : 'No GPS position'}<br>
       <span style="opacity:.7">${esc(p.src || '')}</span></div>`;
@@ -231,6 +253,8 @@
     $('#bookBtn').onclick = () => { G.book.cover = G.book.cover === p.id ? undefined : p.id; changed(); renderInspector(); };
     const nudge = dlt => { const ord = photosFor(k).map(x => x.id); const i = ord.indexOf(p.id), j = i + dlt; if (j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; G.order[k] = ord; changed(); renderCards(); };
     $('#upBtn').onclick = () => nudge(-1); $('#downBtn').onclick = () => nudge(1);
+    if ($('#delBtn')) $('#delBtn').onclick = () => deletePhotos([p.id]);
+    if ($('#restoreBtn')) $('#restoreBtn').onclick = () => restorePhotos([p.id]);
   }
 
   // ---------- keyboard ----------
@@ -238,8 +262,10 @@
     if (e.target.matches('input,textarea,select') || $('dialog[open]')) return;
     if (!$('#preview').hidden && (e.key === 'Escape' || e.key === ' ')) { $('#preview').hidden = true; e.preventDefault(); return; }
     const ids = [...sel];
-    if ((e.key === 'h' || e.key === 'H' || e.key === 'Delete' || e.key === 'Backspace') && ids.length) { e.preventDefault(); toggleHidden(ids, e.key === 'Delete' || e.key === 'Backspace' ? true : undefined); }
+    if ((e.key === 'h' || e.key === 'H') && ids.length) { e.preventDefault(); toggleHidden(ids); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && ids.length && curKey !== 'bin') { e.preventDefault(); deletePhotos(ids); }
     if ((e.key === 'c' || e.key === 'C') && ids.length === 1) setCover(ids[0]);
+    
     if (e.key === ' ' && ids.length === 1) { e.preventDefault(); const p = P.find(x => x.id === ids[0]); $('#pvImg').src = full(p); $('#preview').hidden = false; }
     if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
       const list = visibleList().map(p => p.id); if (!list.length) return;
@@ -247,7 +273,7 @@
       sel.clear(); sel.add(list[i]); lastClicked = list[i]; refreshSel(); renderInspector(); $(`.card[data-id="${list[i]}"]`)?.scrollIntoView({ block: 'nearest' }); e.preventDefault();
     }
     if (['ArrowDown', 'ArrowUp'].includes(e.key) && e.altKey) {
-      const keys = ['0'].concat(days.map(d => String(d.day)), ['u']); const i = keys.indexOf(curKey) + (e.key === 'ArrowDown' ? 1 : -1);
+      const keys = ['0'].concat(days.map(d => String(d.day)), ['u'], deleted.length ? ['bin'] : []); const i = keys.indexOf(curKey) + (e.key === 'ArrowDown' ? 1 : -1);
       if (keys[i]) { curKey = keys[i]; sel.clear(); render(); } e.preventDefault();
     }
   });
@@ -356,28 +382,57 @@
     const log = m => { $('#pubLog').textContent += m + '\n'; $('#pubLog').scrollTop = 1e9; };
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { log('Please fill in the repository (owner/name) and your token.'); return; }
     localStorage.setItem('jogle-repo', repo); localStorage.setItem('jogle-token', token);
-    const H = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
-    const api = `https://api.github.com/repos/${repo}/contents/`;
-    async function put(path, content, msg) {
-      let sha; const g = await fetch(api + path + '?t=' + Date.now(), { headers: H });
-      if (g.status === 200) sha = (await g.json()).sha; else if (g.status === 401 || g.status === 403) throw new Error('GitHub refused the token (' + g.status + '). Check it has Contents: Read and write on ' + repo + '.');
-      const r = await fetch(api + path, { method: 'PUT', headers: H, body: JSON.stringify({ message: msg, content, sha }) });
+    const H = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    const gh = async (path, opt = {}) => {
+      const r = await fetch(`https://api.github.com/repos/${repo}/${path}`, { ...opt, headers: H });
+      if (r.status === 401 || r.status === 403) throw new Error(`GitHub refused the token (${r.status}). Check it has Contents: Read and write on ${repo}.`);
       if (!r.ok) throw new Error(`${path}: ${r.status} ${(await r.json().catch(() => ({}))).message || ''}`);
-    }
+      return r.json();
+    };
     $('#pubGo').disabled = true;
     try {
-      for (const id of [...pending]) {
+      log('Connecting to GitHub…');
+      const ref = await gh('git/ref/heads/main');
+      const head = ref.object.sha;
+      const baseTree = (await gh('git/commits/' + head)).tree.sha;
+      const tree = [];
+      const toDelete = deleted.filter(id => !pending.includes(id));
+      const newOnes = pending.filter(id => !deleted.includes(id));
+      for (const id of newOnes) {
         const fb = await blobGet(id + ':full'), tb = await blobGet(id + ':thumb');
         if (!fb || !tb) { log('Skipping ' + id + ' (image missing in this browser)'); continue; }
-        log('Uploading photo ' + id + '…');
-        await put(`photos/full/${id}.jpg`, await b64(fb), 'Add photo ' + id);
-        await put(`photos/thumb/${id}.jpg`, await b64(tb), 'Add thumbnail ' + id);
+        log('Uploading new photo ' + id + '…');
+        const a = await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: await b64(fb), encoding: 'base64' }) });
+        const b = await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: await b64(tb), encoding: 'base64' }) });
+        tree.push({ path: `photos/full/${id}.jpg`, mode: '100644', type: 'blob', sha: a.sha }, { path: `photos/thumb/${id}.jpg`, mode: '100644', type: 'blob', sha: b.sha });
       }
-      if (pending.length) { log('Saving photo list…'); await put('data/photos.json', await b64text(JSON.stringify(P)), 'Update photo list'); }
-      log('Saving your gallery choices…');
-      await put('data/gallery.json', await b64text(galleryText()), 'Update gallery from editor');
-      for (const id of pending) { await blobDel(id + ':full'); await blobDel(id + ':thumb'); }
-      pending = []; localStorage.removeItem(DRAFT);
+      if (toDelete.length) log(`Deleting ${toDelete.length} photo(s)…`);
+      for (const id of toDelete) {
+        const p = P.find(x => x.id === id);
+        if (p && p.src_full) continue;
+        tree.push({ path: `photos/full/${id}.jpg`, mode: '100644', type: 'blob', sha: null }, { path: `photos/thumb/${id}.jpg`, mode: '100644', type: 'blob', sha: null });
+      }
+      // clean up references to deleted photos
+      const P2 = P.filter(p => !deleted.includes(p.id));
+      const G2 = structuredClone(G);
+      deleted.forEach(id => {
+        delete G2.photos[id];
+        G2.hero = (G2.hero || []).filter(x => x !== id);
+        if (G2.book?.cover === id) delete G2.book.cover;
+        Object.values(G2.days || {}).forEach(d => { if (d.cover === id) delete d.cover; });
+        Object.keys(G2.order || {}).forEach(k => G2.order[k] = G2.order[k].filter(x => x !== id));
+      });
+      if (newOnes.length || deleted.length) tree.push({ path: 'data/photos.json', mode: '100644', type: 'blob', content: JSON.stringify(P2) });
+      tree.push({ path: 'data/gallery.json', mode: '100644', type: 'blob', content: JSON.stringify(G2, null, 1) });
+      log('Saving your changes…');
+      const t = await gh('git/trees', { method: 'POST', body: JSON.stringify({ base_tree: baseTree, tree }) });
+      const parts = []; if (newOnes.length) parts.push(`add ${newOnes.length} photo(s)`); if (deleted.length) parts.push(`delete ${deleted.length} photo(s)`); parts.push('update gallery');
+      const c = await gh('git/commits', { method: 'POST', body: JSON.stringify({ message: 'Editor: ' + parts.join(', '), tree: t.sha, parents: [head] }) });
+      await gh('git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+      for (const id of pending.concat(deleted)) { await blobDel(id + ':full'); await blobDel(id + ':thumb'); }
+      P = P2; G = G2; pending = []; deleted = []; localStorage.removeItem(DRAFT);
+      if (curKey === 'bin') curKey = '1';
+      render();
       log('✓ Published. The live site will update in about a minute.');
       clean('Published ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
     } catch (err) { log('✗ ' + err.message); }
