@@ -80,7 +80,8 @@ a{color:inherit}
 
 .chapter{padding:12vh 5vw 6vh 6vw;min-height:80vh;border-top:1px solid var(--paper2);position:relative}
 .chapter.prologue{min-height:50vh}
-.ch-num{font:300 clamp(5rem,11vw,9rem)/.8 var(--serif);color:transparent;-webkit-text-stroke:1.2px var(--route);position:absolute;right:4vw;top:9vh;opacity:.35;pointer-events:none}
+.ch-num{font:300 clamp(4.5rem,9vw,7.5rem)/1 var(--serif);color:transparent;-webkit-text-stroke:1.2px var(--route);position:absolute;right:4vw;top:calc(12vh - .15em);opacity:.5;pointer-events:none;font-variant-numeric:lining-nums}
+.chapter h2,.chapter .ch-date{padding-right:clamp(5rem,12vw,10rem)}
 .ch-date{font:600 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--route);margin-bottom:.6rem}
 .chapter h2{font:400 clamp(2rem,3.6vw,3.1rem)/1.05 var(--serif);margin:0 0 .4rem;max-width:16ch;letter-spacing:-.01em}
 .ch-region{color:var(--mute);font-size:.95rem;margin-bottom:1.6rem}

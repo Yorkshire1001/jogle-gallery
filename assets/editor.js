@@ -76,10 +76,10 @@
       if (k === '0' && !list.length) return '';
       const d = dayMap[k];
       const coverId = G.days[k]?.cover; const cover = list.find(p => p.id === coverId) || list.find(p => !st(p).hidden) || list[0];
-      const title = G.days[k]?.title || (d ? d.region : 'Before the start');
+      const title = d ? (G.days[k]?.title || d.region) : 'Not shown on the site';
       return `<div class="day ${k === curKey ? 'on' : ''}" data-k="${k}">
         ${cover ? `<img src="${thumb(cover)}" alt="">` : '<div class="ph"></div>'}
-        <div class="t"><b>${k === '0' ? 'Prologue' : 'Day ' + k}</b><small>${esc(title)}</small></div>
+        <div class="t"><b>${k === '0' ? 'Before the start' : 'Day ' + k}</b><small>${esc(title)}</small></div>
         <div class="n"><b>${shown}</b><br>/${list.length}</div></div>`;
     });
     const un = photosFor('u');
@@ -103,7 +103,7 @@
     const editable = curKey !== 'u' && curKey !== 'bin';
     tEl.disabled = sEl.disabled = !editable;
     tEl.style.display = sEl.style.display = editable ? '' : 'none';
-    $('#dhLabel').textContent = curKey === 'bin' ? 'Bin — these photos will be permanently deleted from the website and GitHub when you publish. Select one and press Restore to keep it.' : curKey === 'u' ? 'Unsorted photos — move them to a day, or leave them here (they are not shown on the site)' : curKey === '0' ? 'Prologue · before the start' : `Day ${curKey} · ${new Date(d.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    $('#dhLabel').textContent = curKey === 'bin' ? 'Bin — these photos will be permanently deleted from the website and GitHub when you publish. Select one and press Restore to keep it.' : curKey === 'u' ? 'Unsorted photos — move them to a day, or leave them here (they are not shown on the site)' : curKey === '0' ? 'Before the start — these photos are not shown on the website. Move any you want to a day.' : `Day ${curKey} · ${new Date(d.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
     $('#dhStats').textContent = d ? `${fmt(d.mi, 1)} mi · ${fmt(d.ft)} ft · ${d.region}${d.runs.length > 1 ? ' · 2 runs' : ''} · Strava: “${d.strava_titles.join('” / “')}”` : '';
     const info = G.days[curKey] || {};
     tEl.value = info.title || ''; sEl.value = info.story || '';
@@ -202,7 +202,7 @@
 
   // ---------- inspector ----------
   function dayOptions(cur) {
-    return `<option value="u" ${cur === 'u' ? 'selected' : ''}>Unsorted (not shown)</option><option value="0" ${cur === '0' ? 'selected' : ''}>Prologue — before the start</option>` +
+    return `<option value="u" ${cur === 'u' ? 'selected' : ''}>Unsorted (not shown)</option><option value="0" ${cur === '0' ? 'selected' : ''}>Before the start (not shown)</option>` +
       days.map(d => `<option value="${d.day}" ${String(d.day) === cur ? 'selected' : ''}>Day ${d.day} · ${new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${esc(G.days[d.day]?.title || d.region)}</option>`).join('');
   }
   function renderInspector() {

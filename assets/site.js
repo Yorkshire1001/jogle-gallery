@@ -14,7 +14,7 @@
   // ---------- merge data ----------
   const ov = gallery.photos || {};
   const photos = photosRaw.map(p => Object.assign({}, p, ov[p.id] || {}));
-  const visible = photos.filter(p => !p.hidden && p.day !== null && p.day !== undefined);
+  const visible = photos.filter(p => !p.hidden && p.day !== null && p.day !== undefined && p.day !== 0);
   const days = route.days;
   const dayMap = Object.fromEntries(days.map(d => [d.day, d]));
   const byDay = {};
@@ -84,7 +84,7 @@
   let lbList = [], lbI = 0, lbMap = null, lbMarker = null;
   // ---------- chapters ----------
   const chapters = $('#chapters');
-  const order = (byDay[0] ? [0] : []).concat(days.map(d => d.day));
+  const order = days.map(d => d.day);
   const SHOW = 9;
   const pattern = ['s1', 's2', 's2', 's3', 's3', 's4', 's2', 's2', 's2'];
   function gridHTML(list, n) {
