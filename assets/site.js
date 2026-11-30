@@ -85,7 +85,7 @@
   // ---------- chapters ----------
   const chapters = $('#chapters');
   const order = days.map(d => d.day);
-  const SHOW = 10;
+  const SHOW = 9999;
   const pattern = ['s1', 's2', 's2', 's3', 's3', 's4', 's2', 's2', 's2'];
   function gridHTML(list, n) {
     const fig = (p, i) => {
@@ -174,6 +174,10 @@
       else l.setStyle({ color: '#5f6b64', weight: 2.5, dashArray: '4 6', opacity: .7 });
     }));
   }
+  function photoTip(p) {
+    const r = (p.w && p.h) ? p.w / p.h : 1.33, w = r >= 1 ? 300 : Math.round(300 * r);
+    return `<img src="${thumb(p)}" style="width:${w}px;aspect-ratio:${r.toFixed(3)}"><span>${p.t ? new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}${p.mile ? ' · mile ' + Math.round(p.mile) : ''}</span>`;
+  }
   function photoIcon(p, size = 38) {
     return L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: `<div class="pm" data-id="${p.id}" style="background-image:url(${thumb(p)});background-color:${p.c}"></div>` });
   }
@@ -189,6 +193,7 @@
       if (p.lat == null) return;
       const m = L.marker([p.lat, p.lng], { icon: photoIcon(p) }).addTo(dayLayer);
       m.on('click', () => openLightbox(list, p.id));
+      m.bindTooltip(photoTip(p), { direction: 'top', offset: [0, -22], className: 'ph-tip', opacity: 1 });
       m.on('add', () => { markerEls[p.id] = m.getElement()?.querySelector('.pm'); });
       markerEls[p.id] = m.getElement()?.querySelector('.pm');
       m.getElement()?.addEventListener('mouseenter', () => $(`figure[data-id="${p.id}"]`)?.classList.add('hl'));
@@ -304,7 +309,7 @@
         maxClusterRadius: 55, showCoverageOnHover: false,
         iconCreateFunction: c => { const m = c.getAllChildMarkers()[0]; return L.divIcon({ className: '', iconSize: [46, 46], html: `<div class="marker-cluster-photo" style="background-image:url(${thumb(m.p)})"><span>${c.getChildCount()}</span></div>` }); }
       });
-      sortedByMile.forEach(p => { const m = L.marker([p.lat, p.lng], { icon: photoIcon(p, 40) }); m.p = p; m.on('click', () => openLightbox(sortedByMile, p.id)); cl.addLayer(m); });
+      sortedByMile.forEach(p => { const m = L.marker([p.lat, p.lng], { icon: photoIcon(p, 40) }); m.p = p; m.on('click', () => openLightbox(sortedByMile, p.id)); m.bindTooltip(photoTip(p), { direction: 'top', offset: [0, -22], className: 'ph-tip', opacity: 1 }); cl.addLayer(m); });
       xmap.addLayer(cl); xmap.cluster = cl;
       xmap.fitBounds(allBounds, { padding: [30, 30] });
     }
@@ -456,7 +461,7 @@
       let best = pts[0]; for (const p of pts) if (Math.abs(p.m - mile) < Math.abs(best.m - mile)) best = p;
       cur.setAttribute('x1', f * W); cur.setAttribute('x2', f * W);
       let near = null; for (const p of list) if (Math.abs(p.mile - mile) < 0.7 && (!near || Math.abs(p.mile - mile) < Math.abs(near.mile - mile))) near = p;
-      tip.innerHTML = `${near ? `<img src="${thumb(near)}">` : ''}<span>Mile ${fmt(mile, 1)}<br>${fmt(Math.round(best.h * 3.281))} ft</span>`;
+      tip.innerHTML = `${near ? `<img src="${thumb(near)}" style="aspect-ratio:${((near.w && near.h) ? near.w / near.h : 1.33).toFixed(3)}">` : ''}<span>Mile ${fmt(mile, 1)} · ${fmt(Math.round(best.h * 3.281))} ft</span>`;
       tip.style.left = (f * 100) + '%';
       prof.classList.add('on');
       if (current !== n) setDay(n);
