@@ -85,7 +85,7 @@
   // ---------- chapters ----------
   const chapters = $('#chapters');
   const order = days.map(d => d.day);
-  const SHOW = 9999;
+  const SHOW = 10;
   const pattern = ['s1', 's2', 's2', 's3', 's3', 's4', 's2', 's2', 's2'];
   function gridHTML(list, n) {
     const fig = (p, i) => {

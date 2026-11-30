@@ -365,7 +365,7 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 .leaflet-tooltip.ph-tip{padding:6px;border-radius:12px;border:0;box-shadow:0 14px 40px rgba(0,0,0,.45);background:#fff;color:#111;font:600 .78rem var(--sans);text-align:center}
 .leaflet-tooltip.ph-tip img{display:block;max-width:none;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:4px;filter:var(--pop)}
 .leaflet-tooltip.ph-tip:before{border-top-color:#fff}
-.more{display:none}
+
 
 /* ---------- top nav + kit prominence ---------- */
 .topnav{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;color:#fff}
