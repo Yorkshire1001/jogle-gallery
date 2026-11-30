@@ -147,9 +147,9 @@
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' })
     ])
   };
-  const STYLES = [['dark', 'Dark'], ['map', 'Topo'], ['sat', 'Satellite']];
+  const STYLES = [['map', 'Topo'], ['sat', 'Satellite'], ['dark', 'Dark']];
   function cycler(m, btn, state) {
-    let i = 0, layer = tiles.dark().addTo(m);
+    let i = 0, layer = tiles[STYLES[0][0]]().addTo(m);
     const label = () => btn.textContent = STYLES[(i + 1) % 3][1];
     label();
     btn.onclick = () => { m.removeLayer(layer); i = (i + 1) % 3; layer = tiles[STYLES[i][0]]().addTo(m); label(); };
@@ -158,7 +158,7 @@
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   cycler(map, $('#layerBtn'));
   const dayLines = {};
-  days.forEach(d => { dayLines[d.day] = d.runs.map(r => L.polyline(r.coords, { color: '#c9d1cb', weight: 2.5, dashArray: '4 6', opacity: .55 }).addTo(map)); });
+  days.forEach(d => { dayLines[d.day] = d.runs.map(r => L.polyline(r.coords, { color: '#5f6b64', weight: 2.5, dashArray: '4 6', opacity: .7 }).addTo(map)); });
   const allBounds = L.latLngBounds(all.map(p => [p[0], p[1]]));
   map.fitBounds(allBounds, { padding: [20, 20] });
   const dayLayer = L.layerGroup().addTo(map);
@@ -168,7 +168,7 @@
     days.forEach(d => dayLines[d.day].forEach(l => {
       if (d.day < n) l.setStyle({ color: '#ff9a6e', weight: 4, dashArray: null, opacity: .9 });
       else if (d.day === n) { l.setStyle({ color: '#ff5b1f', weight: 7, dashArray: null, opacity: 1 }); l.bringToFront(); }
-      else l.setStyle({ color: '#c9d1cb', weight: 2.5, dashArray: '4 6', opacity: .55 });
+      else l.setStyle({ color: '#5f6b64', weight: 2.5, dashArray: '4 6', opacity: .7 });
     }));
   }
   function photoIcon(p, size = 38) {
@@ -241,7 +241,7 @@
     lbList = list; lbI = Math.max(0, list.findIndex(p => p.id === id)); lb.hidden = false; document.body.style.overflow = 'hidden';
     if (!lbMap) {
       lbMap = L.map('lbMap', { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false });
-      tiles.dark().addTo(lbMap);
+      tiles.map().addTo(lbMap);
       L.polyline(all.map(p => [p[0], p[1]]), { color: '#ff5b1f', weight: 3 }).addTo(lbMap);
     }
     showLb();

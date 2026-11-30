@@ -73,7 +73,7 @@ a{color:inherit}
 #journey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);position:relative}
 .chapters{padding:0 0 30vh}
 .mapcol{position:sticky;top:var(--hud);height:calc(100vh - var(--hud));}
-#map{position:absolute;inset:0;background:#1a1f1d}
+#map{position:absolute;inset:0;background:#dfe6e2}
 .map-ui{position:absolute;top:14px;right:14px;z-index:500;display:flex;gap:6px}
 .map-ui button,.x-actions button,.xp-ctl button{background:rgba(255,255,255,.95);border:0;border-radius:999px;padding:.5em 1em;font-size:.85rem;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .map-legend{position:absolute;left:14px;bottom:14px;z-index:500;background:rgba(16,20,18,.85);border-radius:8px;padding:6px 10px;font-size:.75rem;color:var(--ink2);display:flex;gap:6px;align-items:center}
@@ -231,7 +231,7 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 @media (prefers-reduced-motion:reduce){.mosaic .col{animation:none}.reveal{opacity:1;transform:none}}
 
 .book-cover{box-shadow:20px 30px 60px rgba(0,0,0,.6),inset -2px 0 0 rgba(255,255,255,.06)}
-.leaflet-container{background:#1a1f1d}
+.leaflet-container{background:#dfe6e2}
 .leaflet-control-attribution{background:rgba(16,20,18,.75)!important;color:#9aa39c}
 .leaflet-control-attribution a{color:#ffb38f}
 .leaflet-bar a{background:#1b221f;color:#f2ede4;border-color:#2c3530}
