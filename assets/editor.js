@@ -412,6 +412,22 @@
         if (p && p.src_full) continue;
         tree.push({ path: `photos/full/${id}.jpg`, mode: '100644', type: 'blob', sha: null }, { path: `photos/thumb/${id}.jpg`, mode: '100644', type: 'blob', sha: null });
       }
+      // merge in chapter text added on the website since this editor was opened
+      try {
+        const rg = await fetch(`https://api.github.com/repos/${repo}/contents/data/gallery.json?t=${Date.now()}`, { headers: { ...H, Accept: 'application/vnd.github.raw+json' } });
+        if (rg.ok) {
+          const remote = await rg.json(); let merged = 0;
+          const autoT = Object.fromEntries(days.map(d => [String(d.day), d.auto_title || '']));
+          Object.entries(remote.days || {}).forEach(([k, rd]) => {
+            const ld = G.days[k] = G.days[k] || {};
+            if (rd.story && !(ld.story || '').trim()) { ld.story = rd.story; merged++; }
+            if (rd.title && (!(ld.title || '').trim() || ld.title === autoT[k]) && rd.title !== ld.title) { ld.title = rd.title; merged++; }
+          });
+          const DEF_INTRO = 'In the summer of 2026 I ran the length of Britain';
+          if (remote.intro && (!G.intro || G.intro.startsWith(DEF_INTRO))) { G.intro = remote.intro; merged++; }
+          if (merged) log(`Kept ${merged} chapter title(s)/summaries already on the website.`);
+        }
+      } catch (e) { log('(Could not check the website for newer text — carrying on.)'); }
       // clean up references to deleted photos
       const P2 = P.filter(p => !deleted.includes(p.id));
       const G2 = structuredClone(G);
