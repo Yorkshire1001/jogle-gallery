@@ -4,7 +4,7 @@
  "intro": "In the summer of 2026 two Yorkshire lads set off to run the length of Britain, fully self-supported, from John o' Groats to Land's End, raising money for Marie Curie in memory of our friends Clare and Karen. Grant's shin forced him off the route after Scotland, so from Carlisle it became a solo run. These are the photographs from the road, the trail and the coast path, each placed exactly where it was taken.",
  "book": {
   "title": "A Long Way to the End",
-  "blurb": "The full story of the run \u2014 the people, the weather, the low points and the miles \u2014 is coming soon as a book. This gallery is its companion: read a chapter, then come here and walk the same ground.",
+  "blurb": "The full story of the run — the people, the weather, the low points and the miles — is coming soon as a book. This gallery is its companion: read a chapter, then come here and walk the same ground.",
   "link": "",
   "subtitle": "Running Britain End to End",
   "coverImage": "assets/book-cover.jpg"
@@ -168,7 +168,7 @@
   },
   "40": {
    "title": "Combe Martin to Barnstaple: over 1,000 miles",
-   "story": "A \u00a33.07 breakfast in Ilfracombe, then the choice between the shortcut and the long way round the headland. As always, this is a journey, not just a destination. Steep, relentless climbs, every descent run, and the 1,000-mile mark passed."
+   "story": "A £3.07 breakfast in Ilfracombe, then the choice between the shortcut and the long way round the headland. As always, this is a journey, not just a destination. Steep, relentless climbs, every descent run, and the 1,000-mile mark passed."
   },
   "41": {
    "title": "Barnstaple to Higher Clovelly",
@@ -4921,7 +4921,7 @@
   },
   "08f3cbf8": {
    "day": 48,
-   "hidden": false,
+   "hidden": true,
    "caption": ""
   },
   "28262f04": {
@@ -4936,7 +4936,7 @@
   },
   "7c1d4dbf": {
    "day": 48,
-   "hidden": false,
+   "hidden": true,
    "caption": ""
   },
   "ec9fdf90": {
@@ -4946,12 +4946,12 @@
   },
   "ee05d43c": {
    "day": 48,
-   "hidden": false,
+   "hidden": true,
    "caption": ""
   },
   "edbba9be": {
    "day": 48,
-   "hidden": false,
+   "hidden": true,
    "caption": ""
   },
   "337d8845": {
@@ -4986,7 +4986,7 @@
   },
   "9e3c60eb": {
    "day": 48,
-   "hidden": false,
+   "hidden": true,
    "caption": ""
   },
   "51d77d54": {
