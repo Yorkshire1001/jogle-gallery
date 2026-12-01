@@ -437,3 +437,28 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
   .nextcard img{width:72px;height:56px}
   .nextcard b{font-size:1.05rem}
 }
+
+/* ---------- clearer day navigation ---------- */
+.ch-nav{display:block;padding:10px 5vw 8px 6vw}
+.cn-row{display:flex;align-items:center;gap:10px}
+.ch-nav .prev,.ch-nav .next{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 14px;font-weight:700;font-size:1rem;line-height:1.1;text-align:left}
+.ch-nav .prev small,.ch-nav .next small,.cn-pick small{display:block;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.75;margin-bottom:2px}
+.ch-nav .prev i,.ch-nav .next i{font-style:normal;font-size:1.7rem;line-height:1}
+.ch-nav .next{margin-left:auto;background:var(--route);border-color:var(--route);color:#fff;box-shadow:0 6px 18px rgba(255,91,31,.3)}
+.ch-nav .next:hover:not([disabled]){background:#ff6f3a;border-color:#ff6f3a}
+.ch-nav .next span{text-align:right}
+.ch-nav .prev{background:#1b221f}
+.cn-pick{flex:1;min-width:0;max-width:340px;margin:0 auto;display:flex;flex-direction:column}
+.cn-pick small{color:var(--ink2)}
+.cn-pick select{appearance:none;-webkit-appearance:none;width:100%;background:#1b221f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ff5b1f' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--paper2);color:var(--ink);border-radius:10px;padding:9px 34px 9px 12px;font:600 .92rem var(--sans);cursor:pointer;text-overflow:ellipsis}
+.cn-pick select:hover,.cn-pick select:focus{border-color:var(--route);outline:none}
+.cn-strip{display:flex;gap:4px;overflow-x:auto;margin-top:8px;padding-bottom:4px;scrollbar-width:thin;scroll-behavior:smooth}
+.cn-strip button{flex:none;width:34px;height:30px;border-radius:8px;border:1px solid var(--paper2);background:#161b19;color:var(--ink2);font:600 .82rem var(--sans);font-variant-numeric:tabular-nums}
+.cn-strip button:hover{border-color:var(--route);color:#fff}
+.cn-strip button.on{background:var(--route)!important;border-color:var(--route)!important;color:#fff}
+@media (max-width:900px){
+  .cn-pick small{display:none}
+  .ch-nav .prev small,.ch-nav .next small{display:none}
+  .ch-nav .prev,.ch-nav .next{padding:8px 10px;font-size:.9rem}
+  .cn-pick select{font-size:.85rem;padding:8px 28px 8px 10px}
+}

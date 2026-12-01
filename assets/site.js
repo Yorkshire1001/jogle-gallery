@@ -40,6 +40,8 @@
     n = +n; if (!dayMap[n]) return;
     $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
     const ch = $('#chapters'); if (ch) ch.scrollTop = 0;
+    const strip = $(`#day-${n} .cn-strip`), on = strip && $('.on', strip);
+    if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
     setDay(n);
     if (scroll) history.replaceState(null, '', '#day-' + n);
     if (!scroll) return;
@@ -508,10 +510,17 @@
   $$('.chapter').forEach(sec => {
     const n = +sec.dataset.day, prev = dayMap[n - 1], next = dayMap[n + 1];
     const nav = document.createElement('div'); nav.className = 'ch-nav';
-    nav.innerHTML = `<button class="prev" ${prev ? '' : 'disabled'}>‹ ${prev ? 'Day ' + (n - 1) : 'Start'}</button><span>Day <b>${n}</b> of 48</span><button class="next" ${next ? '' : 'disabled'}>${next ? 'Day ' + (n + 1) : 'The end'} ›</button>`;
+    nav.innerHTML = `<div class="cn-row">
+        <button class="prev" ${prev ? '' : 'disabled'}><i>‹</i><span><small>Previous</small>${prev ? 'Day ' + (n - 1) : 'Start'}</span></button>
+        <label class="cn-pick"><small>Go to day</small><select aria-label="Go to day">${days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select></label>
+        <button class="next" ${next ? '' : 'disabled'}><span><small>Next</small>${next ? 'Day ' + (n + 1) : 'The end'}</span><i>›</i></button>
+      </div>
+      <div class="cn-strip">${days.map(d => `<button data-d="${d.day}" class="${d.day === n ? 'on' : ''}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>`;
     sec.prepend(nav);
     if (prev) $('.prev', nav).onclick = () => openDay(n - 1);
     if (next) $('.next', nav).onclick = () => openDay(n + 1);
+    $('select', nav).onchange = e => openDay(e.target.value);
+    $$('.cn-strip button', nav).forEach(b => b.onclick = () => openDay(b.dataset.d));
     const foot = document.createElement('div'); foot.className = 'ch-foot';
     if (next) {
       const c = (byDay[n + 1] || [])[0];
