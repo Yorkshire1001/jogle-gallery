@@ -541,3 +541,4 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 .mp-cap b{display:block;font:400 1.1rem var(--serif)}
 .mp-cap span{font-size:.82rem;color:#ffb38f;font-weight:600}
 @media (max-width:900px){.grid{--rowh:64px!important}#mapPreview{display:none}}
+#dayChart i:hover:after{color:#111!important;font-weight:700;font-size:13px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
