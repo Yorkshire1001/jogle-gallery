@@ -539,22 +539,34 @@
     foot.innerHTML = `
       ${next ? `<button class="nextcard">${c2 ? `<img src="${thumb(c2)}" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`
              : `<button class="nextcard endcard"><span><small>That's the run</small><b>Meet the trail angels who helped along the way</b><em>Then the pies, the numbers and the book</em></span><i>↓</i></button>`}
-      <div class="daynav">
-        <div class="dn-head"><b>Choose a day</b><span>You're on Day ${n} of 48</span></div>
-        <div class="dn-grid">${days.map(d => `<button data-d="${d.day}" class="${d.day === n ? 'on' : ''}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>
-        <div class="dn-row">
-          <button class="dn-prev" ${prev ? '' : 'disabled'}>‹ ${prev ? 'Day ' + (n - 1) : 'Start'}</button>
-          <select aria-label="Go to day">${days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select>
-          <button class="dn-next" ${next ? '' : 'disabled'}>${next ? 'Day ' + (n + 1) : 'The end'} ›</button>
-        </div>
-      </div>`;
+`;
     $('.nextcard', foot).onclick = () => next ? openDay(n + 1) : document.getElementById('angels').scrollIntoView({ behavior: 'smooth' });
-    $$('.dn-grid button', foot).forEach(b => b.onclick = () => openDay(b.dataset.d));
-    if (prev) $('.dn-prev', foot).onclick = () => openDay(n - 1);
-    if (next) $('.dn-next', foot).onclick = () => openDay(n + 1);
-    $('select', foot).onchange = ev => openDay(ev.target.value);
     sec.appendChild(foot);
   });
+
+  // ---------- day chooser docked under the map ----------
+  const dock = document.createElement('div'); dock.id = 'dayDock';
+  dock.innerHTML = `<div class="dk-row"><button class="dk-prev">‹ <span>Previous</span></button>
+      <select aria-label="Go to day">${days.map(d => `<option value="${d.day}">Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select>
+      <button class="dk-next"><span>Next day</span> ›</button></div>
+    <div class="dk-grid">${days.map(d => `<button data-d="${d.day}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>`;
+  document.querySelector('.mapcol').appendChild(dock);
+  $('.dk-prev', dock).onclick = () => current > 1 && openDay(current - 1);
+  $('.dk-next', dock).onclick = () => current < 48 && openDay(current + 1);
+  $('select', dock).onchange = e => openDay(e.target.value);
+  $$('.dk-grid button', dock).forEach(b => b.onclick = () => openDay(b.dataset.d));
+  function syncDock(n) {
+    $('select', dock).value = n;
+    $$('.dk-grid button', dock).forEach(b => b.classList.toggle('on', +b.dataset.d === n));
+    $('.dk-prev', dock).disabled = n <= 1; $('.dk-next', dock).disabled = n >= 48;
+  }
+  syncDock(current || 1);
+  const sizeDock = () => { const mob = matchMedia('(max-width:900px)').matches; document.querySelector('.mapcol').style.setProperty('--dock', mob ? '0px' : dock.offsetHeight + 'px'); map.invalidateSize(); };
+  sizeDock(); window.addEventListener('resize', sizeDock);
+  const dockVis = () => { const r = $('#journey').getBoundingClientRect(); dock.classList.toggle('away', !(r.top < innerHeight * .6 && r.bottom > innerHeight * .4)); };
+  window.addEventListener('scroll', dockVis, { passive: true }); dockVis();
+  const _openDay = openDay;
+  openDay = function (n, scroll) { _openDay(n, scroll); syncDock(+n); };
 
   // ---------- day menu + arrow keys ----------
   const dm = $('#dayMenu');
