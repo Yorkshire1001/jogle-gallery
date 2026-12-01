@@ -566,3 +566,36 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
   body{padding-bottom:64px}
 }
 @media (max-width:900px){#dayDock{transition:transform .3s}#dayDock.away{transform:translateY(110%)}}
+
+/* ---------- Grant's journey ---------- */
+#grant{padding:12vh 6vw 8vh;border-top:1px solid var(--paper2)}
+#grant h2{font:400 clamp(2.2rem,5vw,4rem)/1 var(--serif);margin:0 0 1rem}
+.gr-lede{font:300 1.2rem/1.6 var(--serif);color:var(--ink2);max-width:62ch;margin:0 0 1.6rem}
+.gr-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:2rem}
+.gr-stats div{background:#151a18;border:1px solid var(--paper2);border-radius:12px;padding:14px}
+.gr-stats b{display:block;font:400 clamp(1.6rem,2.6vw,2.2rem)/1 var(--serif);color:#7fb8ff}
+.gr-stats span{font-size:.8rem;color:var(--ink2)}
+.gr-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.gr-mapwrap{position:sticky;top:calc(var(--hud) + 16px);height:calc(100vh - var(--hud) - 32px);min-height:460px;border-radius:14px;overflow:hidden;border:1px solid var(--paper2)}
+#grMap{position:absolute;inset:0}
+.gr-legend{position:absolute;left:12px;bottom:12px;z-index:500;background:rgba(16,20,18,.88);color:var(--ink2);border-radius:8px;padding:6px 10px;font-size:.78rem;display:flex;gap:6px;align-items:center}
+.lg-run,.lg-bike{display:inline-block;width:18px;height:4px;border-radius:2px;margin-left:6px}
+.lg-run{background:#ff5b1f}.lg-bike{background:#2f7fd8}
+.gr-pin{width:22px;height:22px;border-radius:50%;background:#2f7fd8;color:#fff;font:700 11px/22px var(--sans);text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.gr-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gr-legs li{background:#151a18;border:1px solid var(--paper2);border-radius:14px;padding:16px;transition:border-color .2s}
+.gr-legs li.on{border-color:#2f7fd8}
+.gr-legs small{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#7fb8ff;font-weight:700}
+.gr-legs .gl-together small{color:var(--route)}
+.gr-legs b{display:block;font:500 1.35rem/1.2 var(--serif);margin:.25rem 0}
+.gr-legs em{display:block;font-style:normal;font-size:.85rem;color:var(--ink2);margin-bottom:.4rem}
+.gr-legs p{margin:.2rem 0 .6rem;color:var(--ink2);font-size:.95rem;line-height:1.55}
+.gl-photos{display:flex;gap:5px;flex-wrap:wrap;margin:.4rem 0 .6rem}
+.gl-photos img{height:74px;width:auto;border-radius:6px;cursor:zoom-in;filter:var(--pop);transition:transform .2s}
+.gl-photos img:hover{transform:translateY(-2px);outline:2px solid #2f7fd8}
+.gl-btns{display:flex;gap:8px;flex-wrap:wrap}
+.gl-btns button,.gl-go{background:#1c2320;border:1px solid var(--paper2);color:var(--ink);border-radius:999px;padding:.45em 1em;font-weight:600;font-size:.85rem}
+.gl-blog{background:#f2ede4!important;color:#111!important;border-color:#f2ede4!important}
+.gl-btns button:hover,.gl-go:hover{border-color:#2f7fd8}
+.gr-note{font-size:.8rem;color:var(--mute);margin-top:14px}
+@media (max-width:900px){.gr-stats{grid-template-columns:repeat(2,1fr)}.gr-body{grid-template-columns:1fr}.gr-mapwrap{position:relative;top:0;height:50vh;min-height:0}}

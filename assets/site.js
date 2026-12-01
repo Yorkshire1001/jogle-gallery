@@ -281,7 +281,7 @@
     const p = lbList[lbI]; const img = $('#lbImg');
     img.style.animation = 'none'; img.offsetHeight; img.style.animation = '';
     img.src = thumb(p); const hi = new Image(); hi.onload = () => { if (lbList[lbI] === p) img.src = hi.src; }; hi.src = full(p);
-    $('#lbDay').textContent = p.day === 0 ? 'Before the start' : `Day ${p.day} · ${dayTitle(p.day)}`;
+    $('#lbDay').textContent = p.label || (p.day === 0 ? 'Before the start' : `Day ${p.day} · ${dayTitle(p.day)}`);
     $('#lbWhen').textContent = p.t ? new Date(p.t).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
     $('#lbMile').textContent = p.mile ? `Mile ${fmt(p.mile)} of ${fmt(TOTAL)}` : '';
     $('#lbCap').textContent = p.caption || '';
@@ -702,6 +702,7 @@
       document.body.appendChild(rd);
       let rdDay = 1, rdWho = 'shaun';
       const para = t => t.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
+      window.__showBlog = (n, who) => showBlog(n, who);
       function showBlog(n, who) {
         const b = blog[n]; if (!b) return;
         rdDay = n; rdWho = who && b[who] ? who : 'shaun';
@@ -724,6 +725,51 @@
         bt.onclick = () => showBlog(n); tools.prepend(bt);
       });
     }
+  }
+
+  // ---------- Grant's journey ----------
+  const GR = await fetch('data/grant.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (GR) {
+    const gPhotos = Object.fromEntries(GR.photos.map(p => [p.id, { ...p, src_thumb: `photos/grant/thumb/${p.id}.jpg`, src_full: `photos/grant/full/${p.id}.jpg`, t: null, mile: null, lat: null }]));
+    $('#grIntro').textContent = GR.intro; $('#grNote').textContent = GR.note || '';
+    $('#grStats').innerHTML = [[fmt(GR.together_mi), 'miles running with Shaun'], [GR.together_days, 'days on foot'], [fmt(GR.ride_mi), 'miles cycled, Carlisle to Land\'s End'], [GR.ride_days, 'days in the saddle'], [GR.photos.length, 'photos from his posts']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+    const legEl = $('#grLegs');
+    legEl.innerHTML = `<li class="gl-together"><small>Days 1–19 · 18 June to 6 July</small><b>Running together, John o' Groats to Carlisle</b><p>Every step of Scotland side by side with Shaun, from the John o' Groats Trail to the Great Glen, Arran and the Borders. Then on day 20 an infected bite on his shin meant A&E in Carlisle and no more running.</p><button class="gl-go" data-d="1">See the days together →</button></li>` +
+      GR.legs.map((L, i) => `<li data-i="${i}"><small>${dateStr(L.date)} · while Shaun was on day ${L.sday}</small><b>${esc(L.title)}</b>${L.mi ? `<em>${fmt(L.mi, L.mi % 1 ? 1 : 0)} miles${L.total ? ` · ${fmt(L.total)} since Carlisle` : ''}</em>` : ''}<p>${esc(L.summary)}</p>
+        ${L.photos.length ? `<div class="gl-photos">${L.photos.map(id => `<img src="photos/grant/thumb/${id}.jpg" data-id="${id}" alt="${esc(gPhotos[id].caption || '')}" style="background:${gPhotos[id].c}">`).join('')}</div>` : ''}
+        <div class="gl-btns">${(window.__showBlog && L.key !== '25th') ? `<button class="gl-blog" data-d="${L.sday}">📖 Read Grant's blog</button>` : ''}<button class="gl-shaun" data-d="${L.sday}">Where was Shaun? Day ${L.sday} →</button></div></li>`).join('');
+    $$('.gl-photos img', legEl).forEach(im => im.onclick = () => {
+      const L = GR.legs[+im.closest('li').dataset.i];
+      const list = L.photos.map(id => ({ ...gPhotos[id], label: `Grant · ${dateStr(L.date)} · ${L.title}` }));
+      openLightbox(list, im.dataset.id);
+    });
+    $$('.gl-blog', legEl).forEach(b => b.onclick = () => window.__showBlog(+b.dataset.d, 'grant'));
+    $$('.gl-shaun, .gl-go', legEl).forEach(b => b.onclick = () => openDay(b.dataset.d));
+    let grMap = null; const legLines = [];
+    function initGr() {
+      if (grMap) return;
+      grMap = L.map('grMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(grMap);
+      tiles.map().addTo(grMap);
+      const tg = L.polyline(GR.together, { color: '#ff5b1f', weight: 4, opacity: .85 }).addTo(grMap);
+      L.polyline(all.map(p => [p[0], p[1]]).filter((_, i) => i % 3 === 0), { color: '#ff5b1f', weight: 2, opacity: .25, dashArray: '3 6' }).addTo(grMap);
+      GR.legs.forEach((Lg, i) => {
+        const ln = L.polyline(Lg.way, { color: '#2f7fd8', weight: 4, opacity: .9, dashArray: Lg.mi ? null : '6 6' }).addTo(grMap);
+        ln.on('click', () => pickLeg(i)); legLines.push(ln);
+        const end = Lg.way[Lg.way.length - 1];
+        L.marker(end, { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gr-pin">${i + 1}</div>` }) }).addTo(grMap).on('click', () => pickLeg(i));
+      });
+      L.marker([54.892, -2.932], { icon: L.divIcon({ className: '', html: '<span class="endpin">Carlisle · A&E, back by bike</span>' }), interactive: false }).addTo(grMap);
+      L.marker([50.066, -5.714], { icon: L.divIcon({ className: '', html: '<span class="endpin">Land\'s End · 28 July</span>' }), interactive: false }).addTo(grMap);
+      grMap.fitBounds(L.latLngBounds(GR.together.concat(...GR.legs.map(l => l.way))), { padding: [20, 20] });
+    }
+    function pickLeg(i) {
+      initGr(); const li = $(`#grLegs li[data-i="${i}"]`);
+      $$('#grLegs li').forEach(x => x.classList.toggle('on', x === li));
+      legLines.forEach((l, k) => l.setStyle({ weight: k === i ? 7 : 4, opacity: k === i ? 1 : .55 }));
+      grMap.flyToBounds(L.latLngBounds(GR.legs[i].way), { padding: [40, 40], duration: .8, maxZoom: 10 });
+    }
+    $$('#grLegs li[data-i]').forEach(li => li.addEventListener('mouseenter', () => pickLeg(+li.dataset.i)));
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { initGr(); setTimeout(() => grMap.invalidateSize(), 60); o.disconnect(); } }, { rootMargin: '300px' }).observe($('#grant'));
   }
 
   // ---------- photo on/off toggles ----------
