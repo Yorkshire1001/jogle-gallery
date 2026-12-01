@@ -423,6 +423,7 @@
             if (rd.story && !(ld.story || '').trim()) { ld.story = rd.story; merged++; }
             if (rd.title && (!(ld.title || '').trim() || ld.title === autoT[k]) && rd.title !== ld.title) { ld.title = rd.title; merged++; }
           });
+          Object.entries(remote.photos || {}).forEach(([id, rp]) => { const lp = G.photos[id]; if (rp && rp.caption && lp && !(lp.caption || '').trim()) { lp.caption = rp.caption; merged++; } });
           const DEF_INTRO = 'In the summer of 2026 I ran the length of Britain';
           if (remote.intro && (!G.intro || G.intro.startsWith(DEF_INTRO))) { G.intro = remote.intro; merged++; }
           if (merged) log(`Kept ${merged} chapter title(s)/summaries already on the website.`);
