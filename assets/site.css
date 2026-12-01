@@ -503,3 +503,7 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 @keyframes nudgeDown{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 @media (max-width:900px){.nextcard img{width:76px!important;height:58px!important}.nextcard b{font-size:1.1rem!important}.nextcard i{width:44px;height:44px}}
 @media (prefers-reduced-motion:reduce){.nextcard:before,.nextcard i{animation:none}}
+
+#dayChart i.wa{background:#5cc073}
+#dayChart i.wa:hover,#dayChart i.sc:hover{background:#fff}
+.seg button.on{color:#111!important}

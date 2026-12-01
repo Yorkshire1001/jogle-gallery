@@ -393,16 +393,17 @@
     [fmt(visible.length), 'photographs in this gallery']
   ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
   const SCOT = days.filter(d => /Highland|Argyll|Ayrshire|Dumfries/.test(d.region)).map(d => d.day);
+  const WALES = days.filter(d => /Flintshire|Wrexham|Powys|Bannau Brycheiniog|Monmouthshire|Denbighshire/.test(d.region) && d.day < 35).map(d => d.day);
   function drawChart(m) {
     const val = d => m === 'mi' ? d.mi : m === 'ft' ? d.ft : (byDay[d.day] || []).length;
     const mx = Math.max(...days.map(val));
     const unit = m === 'mi' ? ' mi' : m === 'ft' ? ' ft' : ' photos';
     const el = $('#dayChart');
-    if (!el.children.length) el.innerHTML = days.map(d => `<i data-d="${d.day}" class="${SCOT.includes(d.day) ? 'sc' : ''}"></i>`).join('');
+    if (!el.children.length) el.innerHTML = days.map(d => `<i data-d="${d.day}" class="${SCOT.includes(d.day) ? 'sc' : WALES.includes(d.day) ? 'wa' : ''}"></i>`).join('');
     $$('i', el).forEach((b, i) => { const d = days[i]; b.style.height = Math.max(1, val(d) / mx * 100) + '%'; b.dataset.t = `Day ${d.day} · ${fmt(val(d), m === 'mi' ? 1 : 0)}${unit}`; b.onclick = () => openDay(d.day); });
   }
   drawChart('mi');
-  $('.chart-wrap').insertAdjacentHTML('beforeend', '<p class="chart-legend"><span style="color:#8fb3bd">■</span> Scotland &nbsp; <span style="color:#ff5b1f">■</span> England &amp; Wales</p>');
+  $('.chart-wrap').insertAdjacentHTML('beforeend', '<p class="chart-legend"><span style="color:#8fb3bd">■</span> Scotland &nbsp; <span style="color:#ff5b1f">■</span> England &nbsp; <span style="color:#5cc073">■</span> Wales</p>');
   $$('.seg button').forEach(b => b.onclick = () => { $$('.seg button').forEach(x => x.classList.remove('on')); b.classList.add('on'); drawChart(b.dataset.m); });
   if (summits.length) $('#summits').innerHTML = `<h3>${summits.length} summits and high points along the way</h3><ul>${summits.map(s => `<li data-d="${s.day}">${esc(s.name)} <span>${fmt(s.ft)} ft · day ${s.day}</span></li>`).join('')}</ul>`;
   $$('#summits li').forEach(li => li.onclick = () => openDay(li.dataset.d));
