@@ -97,15 +97,13 @@
   // ---------- chapters ----------
   const chapters = $('#chapters');
   const order = days.map(d => d.day);
-  const SHOW = 10;
+  const SHOW = 24;
   const pattern = ['s1', 's2', 's2', 's3', 's3', 's4', 's2', 's2', 's2'];
   function gridHTML(list, n) {
     const fig = (p, i) => {
       const r = (p.w && p.h) ? p.w / p.h : 1.333;
-      const style = i === 0
-        ? `--r:${r.toFixed(4)};flex:0 0 100%;max-width:min(100%, calc(70vh * ${r.toFixed(4)}));margin:0 auto 0 0`
-        : `--r:${r.toFixed(4)};flex-grow:${r.toFixed(4)};flex-basis:calc(var(--rowh) * ${r.toFixed(4)})`;
-      return `<figure class="${i === 0 ? 'lead' : ''}" data-id="${p.id}" style="${style}"><img loading="lazy" src="${i === 0 ? full(p) : thumb(p)}" alt="${esc(p.caption || '')}" style="background:${p.c}"><span class="t">${p.t ? new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}${p.mile ? ' · mile ' + Math.round(p.mile) : ''}</span></figure>`;
+      const style = `--r:${r.toFixed(4)};flex-grow:${r.toFixed(4)};flex-basis:calc(var(--rowh) * ${r.toFixed(4)})`;
+      return `<figure data-id="${p.id}" style="${style}"><img loading="lazy" src="${thumb(p)}" alt="${esc(p.caption || '')}" style="background:${p.c}"><span class="t">${p.t ? new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}${p.mile ? ' · mile ' + Math.round(p.mile) : ''}</span></figure>`;
     };
     return list.slice(0, n).map(fig).join('') + '<i class="fill"></i>';
   }
@@ -148,10 +146,26 @@
     $$('.grid figure', sec).forEach(f => {
       const id = f.dataset.id;
       f.onclick = () => openLightbox(byDay[n], id);
-      f.onmouseenter = () => markerEls[id]?.classList.add('hl');
-      f.onmouseleave = () => markerEls[id]?.classList.remove('hl');
+      f.onmouseenter = () => { markerEls[id]?.classList.add('hl'); showPreview(byDay[n].find(p => p.id === id)); };
+      f.onmouseleave = () => { markerEls[id]?.classList.remove('hl'); hidePreview(); };
     });
   }
+
+  // ---------- big hover preview over the map ----------
+  const pv = document.createElement('div'); pv.id = 'mapPreview';
+  pv.innerHTML = '<img alt=""><div class="mp-cap"><b></b><span></span></div>';
+  document.querySelector('.mapcol').appendChild(pv);
+  let pvT = null, pvId = null;
+  function showPreview(p) {
+    if (!p || matchMedia('(hover: none)').matches) return;
+    clearTimeout(pvT); pvId = p.id;
+    const img = $('img', pv); img.src = thumb(p);
+    const hi = new Image(); hi.onload = () => { if (pvId === p.id) img.src = hi.src; }; hi.src = full(p);
+    $('b', pv).textContent = p.caption || '';
+    $('span', pv).textContent = [p.t ? new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '', p.mile ? 'Mile ' + fmt(p.mile) + ' of ' + fmt(TOTAL) : '', 'Click to open'].filter(Boolean).join(' · ');
+    pv.classList.add('on');
+  }
+  function hidePreview() { clearTimeout(pvT); pvT = setTimeout(() => { pv.classList.remove('on'); pvId = null; }, 120); }
 
   // ---------- map ----------
   const tiles = {
