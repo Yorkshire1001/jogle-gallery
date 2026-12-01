@@ -750,10 +750,10 @@
       if (grMap) return;
       grMap = L.map('grMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(grMap);
       tiles.map().addTo(grMap);
-      const tg = L.polyline(GR.together, { color: '#ff5b1f', weight: 4, opacity: .85 }).addTo(grMap);
-      L.polyline(all.map(p => [p[0], p[1]]).filter((_, i) => i % 3 === 0), { color: '#ff5b1f', weight: 2, opacity: .25, dashArray: '3 6' }).addTo(grMap);
+      L.polyline(all.map(p => [p[0], p[1]]).filter((_, i) => i % 2 === 0), { color: '#ffb02e', weight: 3.5, opacity: .95 }).addTo(grMap).bindTooltip("Shaun's run", { sticky: true });
+      const tg = L.polyline(GR.together, { color: '#ff5b1f', weight: 6, opacity: .95 }).addTo(grMap).bindTooltip('Running together, days 1–19', { sticky: true });
       GR.legs.forEach((Lg, i) => {
-        const ln = L.polyline(Lg.way, { color: '#2f7fd8', weight: 4, opacity: .9, dashArray: Lg.approx ? '6 6' : null }).addTo(grMap);
+        const ln = L.polyline(Lg.way, { color: '#2f7fd8', weight: 4, opacity: .9, dashArray: Lg.approx ? '6 6' : null }).addTo(grMap).bindTooltip(`Grant's ride · ${dateStr(Lg.date)}`, { sticky: true });
         ln.on('click', () => pickLeg(i)); legLines.push(ln);
         const end = Lg.way[Lg.way.length - 1];
         L.marker(end, { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gr-pin">${i + 1}</div>` }) }).addTo(grMap).on('click', () => pickLeg(i));

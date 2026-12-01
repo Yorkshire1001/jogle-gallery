@@ -579,8 +579,8 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 .gr-mapwrap{position:sticky;top:calc(var(--hud) + 16px);height:calc(100vh - var(--hud) - 32px);min-height:460px;border-radius:14px;overflow:hidden;border:1px solid var(--paper2)}
 #grMap{position:absolute;inset:0}
 .gr-legend{position:absolute;left:12px;bottom:12px;z-index:500;background:rgba(16,20,18,.88);color:var(--ink2);border-radius:8px;padding:6px 10px;font-size:.78rem;display:flex;gap:6px;align-items:center}
-.lg-run,.lg-bike{display:inline-block;width:18px;height:4px;border-radius:2px;margin-left:6px}
-.lg-run{background:#ff5b1f}.lg-bike{background:#2f7fd8}
+.lg-run,.lg-bike,.lg-shaun{display:inline-block;width:18px;height:4px;border-radius:2px;margin-left:6px}
+.lg-run{background:#ff5b1f;height:6px}.lg-shaun{background:#ffb02e}.lg-bike{background:#2f7fd8}
 .gr-pin{width:22px;height:22px;border-radius:50%;background:#2f7fd8;color:#fff;font:700 11px/22px var(--sans);text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .gr-legs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .gr-legs li{background:#151a18;border:1px solid var(--paper2);border-radius:14px;padding:16px;transition:border-color .2s}
