@@ -35,6 +35,18 @@
   const dateStr = (iso, o = { weekday: 'short', day: 'numeric', month: 'long' }) => new Date(iso).toLocaleDateString('en-GB', o);
   const hm = s => `${Math.floor(s / 3600)}h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}m`;
   const TOTAL = route.total_mi;
+  const initHash = location.hash;
+  function openDay(n, scroll = true) {
+    n = +n; if (!dayMap[n]) return;
+    $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
+    const ch = $('#chapters'); if (ch) ch.scrollTop = 0;
+    setDay(n);
+    if (scroll) history.replaceState(null, '', '#day-' + n);
+    if (!scroll) return;
+    const hudH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 56;
+    const top = $('#journey').getBoundingClientRect().top + scrollY - hudH;
+    if (Math.abs(scrollY - top) > 4) window.scrollTo({ top, behavior: 'smooth' });
+  }
 
   // ---------- text ----------
   $('#siteSubtitle').textContent = gallery.subtitle || '';
@@ -220,7 +232,7 @@
   // ---------- HUD ----------
   const bars = $('#hudBars'), maxFt = Math.max(...days.map(d => d.mi));
   bars.innerHTML = days.map(d => `<i data-d="${d.day}" data-t="Day ${d.day} · ${fmt(d.mi, 1)} mi" style="height:${Math.max(12, d.mi / maxFt * 100)}%"></i>`).join('');
-  $$('i', bars).forEach(b => b.onclick = () => document.getElementById('day-' + b.dataset.d).scrollIntoView({ behavior: 'smooth' }));
+  $$('i', bars).forEach(b => b.onclick = () => openDay(b.dataset.d));
   $('#hudTotal').textContent = fmt(TOTAL);
   function updateHud(n) {
     const d = dayMap[n];
@@ -233,13 +245,10 @@
   const hud = $('#hud');
   window.addEventListener('scroll', () => {
     const j = $('#journey').getBoundingClientRect();
-    hud.classList.toggle('on', j.top < 80 && j.bottom > 80);
+    hud.classList.toggle('on', j.top < 80);
   }, { passive: true });
 
-  const io = new IntersectionObserver(es => {
-    es.forEach(e => { if (e.isIntersecting) setDay(+e.target.dataset.day); });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  $$('.chapter').forEach(c => io.observe(c));
+  openDay(initHash.startsWith('#day-') && dayMap[+initHash.slice(5)] ? +initHash.slice(5) : 1, false);
   const rv = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .08 });
   $$('.chapter h2, .chapter .stats, .chapter .story, .chapter .grid').forEach(el => { el.classList.add('reveal'); rv.observe(el); });
 
@@ -281,7 +290,7 @@
   $('.lb-next').onclick = () => { lbI = (lbI + 1) % lbList.length; showLb(); };
   $('#lbShowMap').onclick = () => {
     const p = lbList[lbI]; closeLb(); closeExplore();
-    document.getElementById('day-' + p.day).scrollIntoView({ behavior: 'smooth' });
+    openDay(p.day);
     setTimeout(() => { if (p.lat != null) map.flyTo([p.lat, p.lng], 14, { duration: 1 }); setTimeout(() => markerEls[p.id]?.classList.add('hl'), 1100); }, 900);
   };
   document.addEventListener('keydown', e => {
@@ -390,13 +399,13 @@
     const unit = m === 'mi' ? ' mi' : m === 'ft' ? ' ft' : ' photos';
     const el = $('#dayChart');
     if (!el.children.length) el.innerHTML = days.map(d => `<i data-d="${d.day}" class="${SCOT.includes(d.day) ? 'sc' : ''}"></i>`).join('');
-    $$('i', el).forEach((b, i) => { const d = days[i]; b.style.height = Math.max(1, val(d) / mx * 100) + '%'; b.dataset.t = `Day ${d.day} · ${fmt(val(d), m === 'mi' ? 1 : 0)}${unit}`; b.onclick = () => document.getElementById('day-' + d.day).scrollIntoView({ behavior: 'smooth' }); });
+    $$('i', el).forEach((b, i) => { const d = days[i]; b.style.height = Math.max(1, val(d) / mx * 100) + '%'; b.dataset.t = `Day ${d.day} · ${fmt(val(d), m === 'mi' ? 1 : 0)}${unit}`; b.onclick = () => openDay(d.day); });
   }
   drawChart('mi');
   $('.chart-wrap').insertAdjacentHTML('beforeend', '<p class="chart-legend"><span style="color:#8fb3bd">■</span> Scotland &nbsp; <span style="color:#ff5b1f">■</span> England &amp; Wales</p>');
   $$('.seg button').forEach(b => b.onclick = () => { $$('.seg button').forEach(x => x.classList.remove('on')); b.classList.add('on'); drawChart(b.dataset.m); });
   if (summits.length) $('#summits').innerHTML = `<h3>${summits.length} summits and high points along the way</h3><ul>${summits.map(s => `<li data-d="${s.day}">${esc(s.name)} <span>${fmt(s.ft)} ft · day ${s.day}</span></li>`).join('')}</ul>`;
-  $$('#summits li').forEach(li => li.onclick = () => document.getElementById('day-' + li.dataset.d).scrollIntoView({ behavior: 'smooth' }));
+  $$('#summits li').forEach(li => li.onclick = () => openDay(li.dataset.d));
 
   // ---------- book ----------
   const book = gallery.book || {};
@@ -421,7 +430,7 @@
     fetch('data/tally.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null)
   ]);
   const kindByDay = {}; kind.forEach((k, i) => { k.i = i; (kindByDay[k.day] = kindByDay[k.day] || []).push(k); });
-  const goDay = n => { const el = document.getElementById('day-' + n); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+  const goDay = n => openDay(n);
 
   // ---------- climb profile helpers ----------
   function dayProfile(d) {
@@ -494,6 +503,25 @@
       p.onclick = () => { document.getElementById('angels').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => pickAngel(ks[0].i), 700); };
       story.after(p);
     }
+  });
+
+  $$('.chapter').forEach(sec => {
+    const n = +sec.dataset.day, prev = dayMap[n - 1], next = dayMap[n + 1];
+    const nav = document.createElement('div'); nav.className = 'ch-nav';
+    nav.innerHTML = `<button class="prev" ${prev ? '' : 'disabled'}>‹ ${prev ? 'Day ' + (n - 1) : 'Start'}</button><span>Day <b>${n}</b> of 48</span><button class="next" ${next ? '' : 'disabled'}>${next ? 'Day ' + (n + 1) : 'The end'} ›</button>`;
+    sec.prepend(nav);
+    if (prev) $('.prev', nav).onclick = () => openDay(n - 1);
+    if (next) $('.next', nav).onclick = () => openDay(n + 1);
+    const foot = document.createElement('div'); foot.className = 'ch-foot';
+    if (next) {
+      const c = (byDay[n + 1] || [])[0];
+      foot.innerHTML = `<button class="nextcard">${c ? `<img src="${thumb(c)}" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`;
+      $('.nextcard', foot).onclick = () => openDay(n + 1);
+    } else {
+      foot.innerHTML = `<button class="nextcard"><span><small>That's the run</small><b>Meet the trail angels who helped along the way</b><em>Then the pies, the numbers and the book</em></span><i>↓</i></button>`;
+      $('.nextcard', foot).onclick = () => document.getElementById('angels').scrollIntoView({ behavior: 'smooth' });
+    }
+    sec.appendChild(foot);
   });
 
   // ---------- day menu + arrow keys ----------
@@ -630,7 +658,7 @@
     $('#map').classList.toggle('no-photos', !dPhotosOn);
   };
   // ---------- deep links ----------
-  const h = location.hash;
+  const h = initHash;
   if (h.startsWith('#p-')) { const p = visible.find(x => x.id === h.slice(3)); if (p) openLightbox(byDay[p.day], p.id); }
-  else if (h.startsWith('#day-')) setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView(), 300);
+  else if (h.startsWith('#day-')) setTimeout(() => openDay(+h.slice(5)), 300);
 })();
