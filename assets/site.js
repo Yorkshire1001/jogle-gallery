@@ -40,8 +40,6 @@
     n = +n; if (!dayMap[n]) return;
     $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
     const ch = $('#chapters'); if (ch) ch.scrollTop = 0;
-    const strip = $(`#day-${n} .cn-strip`), on = strip && $('.on', strip);
-    if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
     setDay(n);
     if (scroll) history.replaceState(null, '', '#day-' + n);
     if (!scroll) return;
@@ -515,21 +513,31 @@
         <label class="cn-pick"><small>Go to day</small><select aria-label="Go to day">${days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select></label>
         <button class="next" ${next ? '' : 'disabled'}><span><small>Next</small>${next ? 'Day ' + (n + 1) : 'The end'}</span><i>›</i></button>
       </div>
-      <div class="cn-strip">${days.map(d => `<button data-d="${d.day}" class="${d.day === n ? 'on' : ''}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>`;
+`;
     sec.prepend(nav);
     if (prev) $('.prev', nav).onclick = () => openDay(n - 1);
     if (next) $('.next', nav).onclick = () => openDay(n + 1);
     $('select', nav).onchange = e => openDay(e.target.value);
     $$('.cn-strip button', nav).forEach(b => b.onclick = () => openDay(b.dataset.d));
     const foot = document.createElement('div'); foot.className = 'ch-foot';
-    if (next) {
-      const c = (byDay[n + 1] || [])[0];
-      foot.innerHTML = `<button class="nextcard">${c ? `<img src="${thumb(c)}" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`;
-      $('.nextcard', foot).onclick = () => openDay(n + 1);
-    } else {
-      foot.innerHTML = `<button class="nextcard"><span><small>That's the run</small><b>Meet the trail angels who helped along the way</b><em>Then the pies, the numbers and the book</em></span><i>↓</i></button>`;
-      $('.nextcard', foot).onclick = () => document.getElementById('angels').scrollIntoView({ behavior: 'smooth' });
-    }
+    const c2 = next ? (byDay[n + 1] || [])[0] : null;
+    foot.innerHTML = `
+      ${next ? `<button class="nextcard">${c2 ? `<img src="${thumb(c2)}" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`
+             : `<button class="nextcard endcard"><span><small>That's the run</small><b>Meet the trail angels who helped along the way</b><em>Then the pies, the numbers and the book</em></span><i>↓</i></button>`}
+      <div class="daynav">
+        <div class="dn-head"><b>Choose a day</b><span>You're on Day ${n} of 48</span></div>
+        <div class="dn-grid">${days.map(d => `<button data-d="${d.day}" class="${d.day === n ? 'on' : ''}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>
+        <div class="dn-row">
+          <button class="dn-prev" ${prev ? '' : 'disabled'}>‹ ${prev ? 'Day ' + (n - 1) : 'Start'}</button>
+          <select aria-label="Go to day">${days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select>
+          <button class="dn-next" ${next ? '' : 'disabled'}>${next ? 'Day ' + (n + 1) : 'The end'} ›</button>
+        </div>
+      </div>`;
+    $('.nextcard', foot).onclick = () => next ? openDay(n + 1) : document.getElementById('angels').scrollIntoView({ behavior: 'smooth' });
+    $$('.dn-grid button', foot).forEach(b => b.onclick = () => openDay(b.dataset.d));
+    if (prev) $('.dn-prev', foot).onclick = () => openDay(n - 1);
+    if (next) $('.dn-next', foot).onclick = () => openDay(n + 1);
+    $('select', foot).onchange = ev => openDay(ev.target.value);
     sec.appendChild(foot);
   });
 

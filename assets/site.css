@@ -462,3 +462,28 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
   .ch-nav .prev,.ch-nav .next{padding:8px 10px;font-size:.9rem}
   .cn-pick select{font-size:.85rem;padding:8px 28px 8px 10px}
 }
+
+/* ---------- back to normal page scrolling; day chooser at the bottom ---------- */
+#journey{height:auto!important;display:grid}
+#journey .chapters{overflow:visible!important;padding:0 0 8vh}
+#journey .mapcol{position:sticky!important;top:var(--hud);height:calc(100vh - var(--hud))!important}
+.ch-nav{position:static;background:none;backdrop-filter:none;margin:0 0 3vh;padding:3vh 0 0;border-bottom:0}
+.ch-foot{margin-top:3rem;display:flex;flex-direction:column;gap:16px}
+.daynav{background:#151a18;border:1px solid var(--paper2);border-radius:16px;padding:18px}
+.dn-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:12px;flex-wrap:wrap}
+.dn-head b{font:500 1.3rem var(--serif)}
+.dn-head span{font-size:.85rem;color:var(--ink2)}
+.dn-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.dn-grid button{height:38px;border-radius:9px;border:1px solid var(--paper2);background:#1c2320;color:var(--ink);font:600 .9rem var(--sans);font-variant-numeric:tabular-nums;transition:background .15s,border-color .15s}
+.dn-grid button:hover{border-color:var(--route);background:#2a1c15}
+.dn-grid button.on{background:var(--route);border-color:var(--route);color:#fff}
+.dn-row{display:flex;gap:8px;margin-top:12px}
+.dn-row button{flex:none;background:#1c2320;border:1px solid var(--paper2);color:var(--ink);border-radius:10px;padding:9px 14px;font-weight:700}
+.dn-row .dn-next{background:var(--route);border-color:var(--route);color:#fff}
+.dn-row button[disabled]{opacity:.35}
+.dn-row select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:#1c2320 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ff5b1f' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--paper2);color:var(--ink);border-radius:10px;padding:9px 34px 9px 12px;font:600 .9rem var(--sans)}
+@media (max-width:900px){
+  #journey{display:flex!important;flex-direction:column}
+  #journey .mapcol{position:sticky!important;top:var(--hud);height:36vh!important;z-index:5}
+  .dn-grid{grid-template-columns:repeat(8,1fr)}
+}
