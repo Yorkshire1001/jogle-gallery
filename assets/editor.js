@@ -289,13 +289,13 @@
   $('#siteTextBtn').onclick = () => {
     const f = $('#siteDlg form');
     f.title.value = G.title || ''; f.subtitle.value = G.subtitle || ''; f.intro.value = G.intro || '';
-    f.book_title.value = G.book.title || ''; f.book_blurb.value = G.book.blurb || ''; f.book_link.value = G.book.link || '';
+    f.show_blog.checked = G.showFullBlog !== false; f.book_title.value = G.book.title || ''; f.book_blurb.value = G.book.blurb || ''; f.book_link.value = G.book.link || '';
     $('#siteDlg').showModal();
   };
   $('#siteDlg').onclose = () => {
     if ($('#siteDlg').returnValue !== 'ok') return; const f = $('#siteDlg form');
     Object.assign(G, { title: f.title.value, subtitle: f.subtitle.value, intro: f.intro.value });
-    Object.assign(G.book, { title: f.book_title.value, blurb: f.book_blurb.value, link: f.book_link.value });
+    Object.assign(G.book, { title: f.book_title.value, blurb: f.book_blurb.value, link: f.book_link.value }); G.showFullBlog = f.show_blog.checked;
     changed(); toast('Site text updated');
   };
 

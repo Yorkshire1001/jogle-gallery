@@ -663,6 +663,43 @@
   }
   if (book.subtitle) $('#bookTitle').insertAdjacentHTML('afterend', `<p class="book-sub">${esc(book.subtitle)}</p>`);
 
+  // ---------- full Facebook blog reader (switch off with "showFullBlog": false in gallery.json) ----------
+  if (gallery.showFullBlog !== false) {
+    const blog = await fetch('data/blog.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (blog) {
+      const rd = document.createElement('div'); rd.id = 'reader'; rd.hidden = true;
+      rd.innerHTML = `<div class="rd-panel" role="dialog" aria-label="Full blog">
+        <div class="rd-top"><div><small id="rdDate"></small><b id="rdTitle"></b></div><button class="rd-x" aria-label="Close">×</button></div>
+        <div class="rd-tabs" id="rdTabs"></div>
+        <article class="rd-body" id="rdBody"></article>
+        <div class="rd-foot"><button id="rdPrev">‹ Previous day</button><span>From the Britain End to End Facebook page</span><button id="rdNext">Next day ›</button></div></div>`;
+      document.body.appendChild(rd);
+      let rdDay = 1, rdWho = 'shaun';
+      const para = t => t.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('');
+      function showBlog(n, who) {
+        const b = blog[n]; if (!b) return;
+        rdDay = n; rdWho = who && b[who] ? who : 'shaun';
+        $('#rdDate').textContent = `Day ${n} · ${dateStr(dayMap[n].date)}`;
+        $('#rdTitle').textContent = dayTitle(n);
+        $('#rdTabs').innerHTML = b.grant ? `<button data-w="shaun" class="${rdWho === 'shaun' ? 'on' : ''}">Shaun's blog</button><button data-w="grant" class="${rdWho === 'grant' ? 'on' : ''}">Grant's catch-up</button>` : '';
+        $$('#rdTabs button').forEach(x => x.onclick = () => showBlog(rdDay, x.dataset.w));
+        $('#rdBody').innerHTML = para(b[rdWho]); $('#rdBody').scrollTop = 0;
+        $('#rdPrev').disabled = !blog[n - 1]; $('#rdNext').disabled = !blog[n + 1];
+        rd.hidden = false; document.body.style.overflow = 'hidden';
+      }
+      const closeBlog = () => { rd.hidden = true; document.body.style.overflow = ''; if (current !== rdDay) openDay(rdDay); };
+      $('.rd-x', rd).onclick = closeBlog;
+      rd.onclick = e => { if (e.target === rd) closeBlog(); };
+      $('#rdPrev').onclick = () => showBlog(rdDay - 1); $('#rdNext').onclick = () => showBlog(rdDay + 1);
+      document.addEventListener('keydown', e => { if (rd.hidden) return; if (e.key === 'Escape') closeBlog(); else if (e.key === 'ArrowRight' && blog[rdDay + 1]) showBlog(rdDay + 1); else if (e.key === 'ArrowLeft' && blog[rdDay - 1]) showBlog(rdDay - 1); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+      $$('.chapter').forEach(sec => {
+        const n = +sec.dataset.day, tools = $('.ch-tools', sec); if (!blog[n] || !tools) return;
+        const bt = document.createElement('button'); bt.className = 'blogbtn'; bt.innerHTML = '📖 Read the full blog';
+        bt.onclick = () => showBlog(n); tools.prepend(bt);
+      });
+    }
+  }
+
   // ---------- photo on/off toggles ----------
   let xPhotosOn = true, dPhotosOn = true;
   const setTog = (btn, on) => { btn.classList.toggle('on', on); btn.textContent = on ? '📷 Photos on' : '📷 Photos off'; };
