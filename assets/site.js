@@ -63,6 +63,7 @@
   function openDay(n, scroll = true) {
     n = +n; if (!dayMap[n]) return;
     hydrate(n);
+    const jn = $('#journey'); if (jn) { jn.dataset.wx = (WX[n] || {}).k || ''; jn.classList.toggle('wx-gale', !!(WX[n] || {}).gale); }
     $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
     const ch = $('#chapters'); if (ch) ch.scrollTop = 0;
     setDay(n);
@@ -209,7 +210,9 @@
     label();
     btn.onclick = () => { m.removeLayer(layer); i = (i + 1) % 3; layer = tiles[STYLES[i][0]]().addTo(m); label(); };
   }
-  const map = L.map('map', { zoomControl: false, scrollWheelZoom: false, attributionControl: true }).setView([55.5, -3.5], 6);
+  // on phones and tablets a one-finger swipe over a map should scroll the page, not drag the map (pinch still zooms)
+  const TOUCH = matchMedia('(pointer: coarse)').matches;
+  const map = L.map('map', { zoomControl: false, scrollWheelZoom: false, attributionControl: true, dragging: !TOUCH }).setView([55.5, -3.5], 6);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   cycler(map, $('#layerBtn'));
   const dayLines = {};
@@ -354,7 +357,7 @@
   function openLightbox(list, id) {
     lbList = list; lbI = Math.max(0, list.findIndex(p => p.id === id)); lb.hidden = false; document.body.style.overflow = 'hidden';
     if (!lbMap) {
-      lbMap = L.map('lbMap', { zoomControl: false, attributionControl: false, dragging: true, scrollWheelZoom: false });
+      lbMap = L.map('lbMap', { zoomControl: false, attributionControl: false, dragging: !TOUCH, scrollWheelZoom: false });
       tiles.map().addTo(lbMap);
       L.polyline(all.map(p => [p[0], p[1]]), { color: '#ff5b1f', weight: 3 }).addTo(lbMap);
     }
@@ -721,7 +724,7 @@
   if (kind.length > 12) { angList.classList.add('short'); const b = document.createElement('button'); b.className = 'ang-more'; b.textContent = `Show all ${kind.length} trail angels`; b.onclick = () => { const s = angList.classList.toggle('short'); b.textContent = s ? `Show all ${kind.length} trail angels` : 'Show fewer'; if (s) angList.scrollIntoView({ block: 'nearest' }); }; angList.after(b); }
   function initAng() {
     if (angMap || !kind.length) return;
-    angMap = L.map('angMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(angMap);
+    angMap = L.map('angMap', { zoomControl: false, scrollWheelZoom: false, dragging: !TOUCH }); L.control.zoom({ position: 'bottomright' }).addTo(angMap);
     tiles.map().addTo(angMap);
     L.polyline(all.map(p => [p[0], p[1]]), { color: '#ff5b1f', weight: 3, opacity: .7 }).addTo(angMap);
     kind.forEach(k => {
@@ -833,7 +836,7 @@
     let grMap = null; const legLines = [];
     function initGr() {
       if (grMap) return;
-      grMap = L.map('grMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(grMap);
+      grMap = L.map('grMap', { zoomControl: false, scrollWheelZoom: false, dragging: !TOUCH }); L.control.zoom({ position: 'bottomright' }).addTo(grMap);
       tiles.map().addTo(grMap);
       L.polyline(all.map(p => [p[0], p[1]]).filter((_, i) => i % 2 === 0), { color: '#ffb02e', weight: 3.5, opacity: .95 }).addTo(grMap).bindTooltip("Shaun's run", { sticky: true });
       const tg = L.polyline(GR.together, { color: '#ff5b1f', weight: 6, opacity: .95 }).addTo(grMap).bindTooltip('Running together, days 1–19', { sticky: true });

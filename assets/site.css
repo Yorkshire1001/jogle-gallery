@@ -813,3 +813,45 @@ section[id],#journey,#hero{scroll-margin-top:var(--hud)}
 .gr-legs{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px!important}
 .gr-legs li{cursor:pointer}
 .gr-legs li.gl-together{grid-column:1/-1}
+
+/* ---------- phones: let swipes scroll the page ---------- */
+.profile{touch-action:pan-y}
+@media (max-width:900px){
+  #journey .mapcol{height:30vh!important}
+  .ang-mapwrap,.gr-mapwrap{height:42vh!important}
+}
+@media (pointer:coarse){
+  .leaflet-container{touch-action:pan-x pan-y pinch-zoom!important}
+  #xmap.leaflet-container{touch-action:none!important}
+}
+
+/* ---------- stronger weather ---------- */
+.chapter.wx{background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 900px,var(--paper) 1700px) no-repeat,var(--paper)!important}
+.chapter.wx-sun{--sky1:#2a6fb8;--sky2:#123a63}
+.chapter.wx-hot{--sky1:#3a7cc4;--sky2:#5a3414}
+.chapter.wx-fair{--sky1:#4a74a0;--sky2:#1d3247}
+.chapter.wx-cloud{--sky1:#5d6872;--sky2:#262d33}
+.chapter.wx-showers{--sky1:#4f5d6b;--sky2:#222b33}
+.chapter.wx-rain{--sky1:#39424b;--sky2:#181d21}
+.chapter.wx-storm{--sky1:#262a3c;--sky2:#0e1015}
+.wx-fx{height:1300px}
+.wx-fx .sun{transform:scale(1.25);transform-origin:center}
+.wx-fair .wx-fx .sun{transform:scale(1)}
+.wx-hot .wx-fx .heat{background:linear-gradient(180deg,transparent 20%,rgba(255,140,40,.22) 60%,transparent)}
+.wx-fx .clouds{opacity:1;filter:brightness(1.8)}
+.wx-cloud .wx-fx .clouds{filter:grayscale(1) brightness(1.9)}
+.wx-fx .rain{background-image:repeating-linear-gradient(105deg,transparent 0 20px,rgba(200,220,240,.34) 20px 22px,transparent 22px 47px);height:1400px;-webkit-mask-image:linear-gradient(transparent 300px,#000 360px,#000 1000px,transparent 1350px);mask-image:linear-gradient(transparent 300px,#000 360px,#000 1000px,transparent 1350px)}
+.wx-fx .rain2{background-image:repeating-linear-gradient(100deg,transparent 0 12px,rgba(200,220,240,.24) 12px 13.5px,transparent 13.5px 31px)}
+.wx-showers .wx-fx .rain{opacity:.75}
+.wx-fx .flash{background:rgba(210,220,255,.32)}
+.wx-badge{font-size:.92rem;padding:8px 16px 8px 10px;background:rgba(0,0,0,.5)}
+.wx-ic{font-size:1.5rem}
+/* the map picks up the day's weather too */
+#journey .mapcol::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450;transition:background .6s,box-shadow .6s}
+#journey[data-wx=sun] .mapcol::after{box-shadow:inset 0 0 0 4px #4aa3ff;background:radial-gradient(ellipse at 85% 0,rgba(255,220,120,.35),transparent 45%)}
+#journey[data-wx=hot] .mapcol::after{box-shadow:inset 0 0 0 4px #ffb02e;background:radial-gradient(ellipse at 85% 0,rgba(255,170,60,.42),transparent 50%)}
+#journey[data-wx=fair] .mapcol::after{box-shadow:inset 0 0 0 4px #8fb8dc;background:linear-gradient(180deg,rgba(143,184,220,.25),transparent 30%)}
+#journey[data-wx=cloud] .mapcol::after{box-shadow:inset 0 0 0 4px #8a949c;background:linear-gradient(180deg,rgba(90,100,110,.35),transparent 40%)}
+#journey[data-wx=showers] .mapcol::after{box-shadow:inset 0 0 0 4px #6c7f90;background:linear-gradient(180deg,rgba(70,85,100,.35),transparent 40%)}
+#journey[data-wx=rain] .mapcol::after{box-shadow:inset 0 0 0 4px #4b5761;background:linear-gradient(180deg,rgba(40,48,56,.5),transparent 45%)}
+#journey[data-wx=storm] .mapcol::after{box-shadow:inset 0 0 0 4px #a58cff;background:linear-gradient(180deg,rgba(30,30,55,.55),transparent 45%)}
