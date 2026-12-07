@@ -717,6 +717,8 @@
   let angMap = null; const angMk = [];
   if (tally) $('#angRaised').textContent = `£${fmt(tally.raised)} (£${fmt(tally.raisedGiftAid)} with Gift Aid)`;
   $('#angList').innerHTML = kind.map(k => `<li data-i="${k.i}"><small>Day ${k.day}</small><b>${esc(k.who)}</b><p>${esc(k.what)}</p></li>`).join('');
+  const angList = $('#angList');
+  if (kind.length > 12) { angList.classList.add('short'); const b = document.createElement('button'); b.className = 'ang-more'; b.textContent = `Show all ${kind.length} trail angels`; b.onclick = () => { const s = angList.classList.toggle('short'); b.textContent = s ? `Show all ${kind.length} trail angels` : 'Show fewer'; if (s) angList.scrollIntoView({ block: 'nearest' }); }; angList.after(b); }
   function initAng() {
     if (angMap || !kind.length) return;
     angMap = L.map('angMap', { zoomControl: false, scrollWheelZoom: false }); L.control.zoom({ position: 'bottomright' }).addTo(angMap);
@@ -734,7 +736,7 @@
   function pickAngel(i, fromMap) {
     initAng(); const k = kind[i]; if (!k) return;
     $$('#angList li').forEach(li => li.classList.toggle('on', +li.dataset.i === i));
-    const li = $(`#angList li[data-i="${i}"]`); if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const mw = $('.ang-mapwrap').getBoundingClientRect(); if (!fromMap && (mw.top < 60 || mw.bottom > innerHeight)) $('.ang-mapwrap').scrollIntoView({ block: 'center', behavior: 'smooth' });
     $$('.heart').forEach(h => h.classList.remove('on')); angMk[i]?.getElement()?.querySelector('.heart')?.classList.add('on');
     if (!fromMap) angMap.flyTo([k.lat, k.lng], 10, { duration: .9 });
     setTimeout(() => angMk[i]?.openPopup(), fromMap ? 0 : 950);
@@ -837,21 +839,28 @@
       const tg = L.polyline(GR.together, { color: '#ff5b1f', weight: 6, opacity: .95 }).addTo(grMap).bindTooltip('Running together, days 1–19', { sticky: true });
       GR.legs.forEach((Lg, i) => {
         const ln = L.polyline(Lg.way, { color: '#2f7fd8', weight: 4, opacity: .9, dashArray: Lg.approx ? '6 6' : null }).addTo(grMap).bindTooltip(`Grant's ride · ${dateStr(Lg.date)}`, { sticky: true });
-        ln.on('click', () => pickLeg(i)); legLines.push(ln);
+        ln.on('click', () => pickLeg(i, true)); legLines.push(ln);
         const end = Lg.way[Lg.way.length - 1];
-        L.marker(end, { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gr-pin">${i + 1}</div>` }) }).addTo(grMap).on('click', () => pickLeg(i));
+        L.marker(end, { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gr-pin">${i + 1}</div>` }) }).addTo(grMap).on('click', () => pickLeg(i, true));
       });
       L.marker([54.892, -2.932], { icon: L.divIcon({ className: '', html: '<span class="endpin">Carlisle · A&E, back by bike</span>' }), interactive: false }).addTo(grMap);
       L.marker([50.066, -5.714], { icon: L.divIcon({ className: '', html: '<span class="endpin">Land\'s End · 28 July</span>' }), interactive: false }).addTo(grMap);
       grMap.fitBounds(L.latLngBounds(GR.together.concat(...GR.legs.map(l => l.way))), { padding: [20, 20] });
     }
-    function pickLeg(i) {
+    function hlLeg(i) {
       initGr(); const li = $(`#grLegs li[data-i="${i}"]`);
       $$('#grLegs li').forEach(x => x.classList.toggle('on', x === li));
-      legLines.forEach((l, k) => l.setStyle({ weight: k === i ? 7 : 4, opacity: k === i ? 1 : .55 }));
-      grMap.flyToBounds(L.latLngBounds(GR.legs[i].way), { padding: [40, 40], duration: .8, maxZoom: 10 });
+      legLines.forEach((l, k) => l.setStyle({ weight: k === i ? 7 : 4, opacity: i == null || k === i ? (i == null ? .9 : 1) : .45 }));
     }
-    $$('#grLegs li[data-i]').forEach(li => li.addEventListener('mouseenter', () => pickLeg(+li.dataset.i)));
+    function pickLeg(i, fromMap) {
+      hlLeg(i);
+      grMap.flyToBounds(L.latLngBounds(GR.legs[i].way), { padding: [40, 40], duration: .8, maxZoom: 10 });
+      const mw = $('.gr-mapwrap').getBoundingClientRect(); if (!fromMap && (mw.top < 60 || mw.bottom > innerHeight)) $('.gr-mapwrap').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    $$('#grLegs li[data-i]').forEach(li => {
+      li.addEventListener('mouseenter', () => hlLeg(+li.dataset.i));
+      li.addEventListener('click', e => { if (!e.target.closest('button, img')) pickLeg(+li.dataset.i); });
+    });
     new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { initGr(); setTimeout(() => grMap.invalidateSize(), 60); o.disconnect(); } }, { rootMargin: '300px' }).observe($('#grant'));
   }
 
