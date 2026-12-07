@@ -16,6 +16,7 @@
   <div class="actions">
     <label class="btn" title="Add new photos to the gallery">＋ Add photos<input type="file" id="addFiles" accept="image/jpeg,image/png,image/heic" multiple hidden></label>
     <button class="btn" id="siteTextBtn">Site text</button>
+    <button class="btn" id="spotifyBtn">🎧 Spotify playlists</button>
     <button class="btn" id="downloadBtn" title="Download the gallery settings file">Download</button>
     <button class="btn primary" id="publishBtn">Publish to website</button>
     <a class="btn ghost" href="./" target="_blank">View site ↗</a>
@@ -65,6 +66,36 @@
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="show_blog" style="width:auto;margin:0"> Show “Read the full blog” (the Facebook posts) on each day</label>
     <p class="small">Book cover photo and hero photos can be set from any photo's panel on the right.</p>
     <div class="dlg-actions"><button value="cancel" class="btn">Cancel</button><button value="ok" class="btn primary">Save</button></div>
+  </form>
+</dialog>
+
+<!-- spotify dialog -->
+<dialog id="spDlg">
+  <form method="dialog" id="spForm">
+    <h3>🎧 Spotify playlists</h3>
+    <p class="small">Builds playlists in <b>your</b> Spotify account from the songs you listened to on the run, then puts a player on the website. Spotify needs a Premium account for this.</p>
+    <details id="spSetup" open>
+      <summary><b>1. One-off setup (about 2 minutes)</b></summary>
+      <ol class="small sp-steps">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, log in and click <b>Create app</b>.</li>
+        <li>App name: <i>Britain End to End</i>. Description: anything.</li>
+        <li>Redirect URI: <code id="spRedir"></code> (click to copy), then press <b>Add</b>.</li>
+        <li>Tick <b>Web API</b>, agree to the terms and <b>Save</b>.</li>
+        <li>Copy the <b>Client ID</b> from the app's page and paste it here:</li>
+      </ol>
+      <label>Client ID<input name="client" placeholder="e.g. 3f9c…" autocomplete="off"></label>
+    </details>
+    <h4>2. Connect</h4>
+    <p class="small" id="spStatus">Not connected.</p>
+    <button type="button" class="btn" id="spConnect">Connect to Spotify</button>
+    <h4>3. Make the playlists</h4>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="run" checked style="width:auto;margin:0"> The whole run: every song I played on the road, in the order I first heard it</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="days" style="width:auto;margin:0"> Also one playlist for each day (48 playlists)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="pub" checked style="width:auto;margin:0"> Public, so website visitors can play and save them</label>
+    <button type="button" class="btn primary" id="spGo" disabled>Create playlists</button>
+    <div class="log" id="spLog"></div>
+    <p class="small" id="spHave"></p>
+    <div class="dlg-actions"><button value="cancel" class="btn">Close</button></div>
   </form>
 </dialog>
 

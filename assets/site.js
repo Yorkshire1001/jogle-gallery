@@ -208,7 +208,7 @@
       const m = L.circleMarker([c[0], c[1]], { radius: 4.5, color: '#0d1210', weight: 1.5, fillColor: '#1ed760', fillOpacity: .95, className: 'song-dot' }).addTo(musicLayer);
       m.bindTooltip(`<b>${kindIcon(x.kind)} ${esc(x.t)}</b><br>${esc(x.a)}<br><small>${hhmm(x.min)} · about mile ${fmt(x.mile, 1)}</small>`, { className: 'song-tip', direction: 'top', offset: [0, -4] });
       m.on('mouseover', () => markRow(n, x.i, true)); m.on('mouseout', () => markRow(n, x.i, false));
-      m.on('click', () => { const r = $(`.chapter[data-day="${n}"] .st-row[data-i="${x.i}"]`); if (r) { const box = r.closest('.soundtrack'); box.classList.add('all'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } });
+      m.on('click', () => { const r = $(`.chapter[data-day="${n}"] .st-row[data-i="${x.i}"]`); if (r) { const box = r.closest('.soundtrack'); openSt(box); box.classList.add('all'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } });
       songDots[x.i] = m;
     });
   }
@@ -821,15 +821,22 @@
   };
   if (!MU) { $('#dMusic').remove(); $('#soundtrack')?.remove(); $$('a[href="#soundtrack"]').forEach(a => a.remove()); }
   const SHOWN = 8;
+  const embed = id => `<iframe src="https://open.spotify.com/embed/playlist/${encodeURIComponent(id)}?utm_source=generator&theme=0" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify playlist"></iframe>`;
+  function openSt(box, open = true) {
+    box.classList.toggle('closed', !open); const b = $('.st-top', box); b.setAttribute('aria-expanded', open); $('.st-open', b).textContent = open ? 'Close ▴' : 'Open ▾';
+    const pl = $('.st-player', box); if (open && pl && !pl.firstChild) pl.innerHTML = embed(pl.dataset.pl);
+  }
   $$('.chapter').forEach(sec => {
     const n = +sec.dataset.day, list = songs[n]; if (!list || !list.length) return;
     const onRun = list.filter(x => x.mile != null), mins = Math.round(list.reduce((t, x) => t + x.sec, 0) / 60);
-    const box = document.createElement('div'); box.className = 'soundtrack';
-    box.innerHTML = `<div class="st-top"><b>🎧 Today's soundtrack</b><span>${list.length} ${list.length === 1 ? 'track' : 'tracks'} · ${hm(mins * 60)} of listening · first at ${hhmm(list[0].min)}</span></div>
-      <p class="st-hint">Hover a song to see where I was when it played. Click to find it on Spotify.</p>
+    const box = document.createElement('div'); box.className = 'soundtrack closed';
+    const dayPl = (gallery.spotify?.days || {})[n];
+    box.innerHTML = `<button class="st-top" aria-expanded="false"><b>🎧 Today's soundtrack</b><span>${list.length} ${list.length === 1 ? 'track' : 'tracks'} · ${hm(mins * 60)} of listening · first at ${hhmm(list[0].min)}</span><em class="st-open">Open ▾</em></button>
+      <div class="st-body">${dayPl ? `<div class="st-player" data-pl="${esc(dayPl)}"></div>` : ''}<p class="st-hint">Hover a song to see where I was when it played. Click to find it on Spotify.</p>
       <ol class="st-rows">${list.map(x => `<li class="st-row${x.mile == null ? ' off' : ''}" data-i="${x.i}"><a href="${spUrl(x)}" target="_blank" rel="noopener"><time>${hhmm(x.min)}</time><span class="st-k">${kindIcon(x.kind)}</span><span class="st-t"><b>${esc(x.t)}</b><i>${esc(x.a)}</i></span><em>${x.mile != null ? 'mile ' + fmt(x.mile, 1) : 'off the road'}</em></a></li>`).join('')}</ol>
-      ${list.length > SHOWN ? `<button class="st-more">Show all ${list.length} tracks</button>` : ''}`;
+      ${list.length > SHOWN ? `<button class="st-more">Show all ${list.length} tracks</button>` : ''}</div>`;
     (sec.querySelector('.angels-line') || $('.story', sec))?.after(box);
+    $('.st-top', box).onclick = () => openSt(box, !box.classList.contains('closed') ? false : true);
     const more = $('.st-more', box); if (more) more.onclick = () => { box.classList.toggle('all'); more.textContent = box.classList.contains('all') ? 'Show fewer' : `Show all ${list.length} tracks`; };
     $$('.st-row', box).forEach(r => {
       const x = list[+r.dataset.i];
@@ -841,6 +848,7 @@
   // ---------- soundtrack: whole run ----------
   if (MU) {
     const allS = Object.values(songs).flat(), music = allS.filter(x => x.kind === 0);
+    if (gallery.spotify?.run) $('#stStats').insertAdjacentHTML('beforebegin', `<div class="st-runpl"><div><b>▶ Listen along</b><span>Every song from the road in one Spotify playlist, in the order I first heard it.</span><a href="https://open.spotify.com/playlist/${esc(gallery.spotify.run)}" target="_blank" rel="noopener">Open in Spotify ↗</a></div>${embed(gallery.spotify.run).replace('height="152"', 'height="352"')}</div>`);
     const count = (arr, key) => { const m = new Map(); arr.forEach(x => { const k = key(x); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
     const artists = count(music, x => x.a), tracks = count(music, x => x.t + '\u0000' + x.a);
     const totalMin = Math.round(allS.reduce((t, x) => t + x.sec, 0) / 60);
@@ -872,7 +880,7 @@
       $('#stRandOut').innerHTML = `<div class="rand-card"><small>Day ${x.n} · ${dateStr(d.date)} · ${hhmm(x.min)} · mile ${fmt(x.mile)} of ${fmt(TOTAL)}</small><b>${kindIcon(x.kind)} ${esc(x.t)}</b><i>${esc(x.a)}</i><div><a href="${spUrl(x)}" target="_blank" rel="noopener">Find it on Spotify ↗</a><button>See where I was →</button></div></div>`;
       $('#stRandOut button').onclick = () => {
         openDay(x.n);
-        setTimeout(() => { const box = $(`.chapter[data-day="${x.n}"] .soundtrack`); const r = box && $(`.st-row[data-i="${x.i}"]`, box); if (r) { box.classList.add('all'); hlSong(x); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2400); } }, 900);
+        setTimeout(() => { const box = $(`.chapter[data-day="${x.n}"] .soundtrack`); const r = box && $(`.st-row[data-i="${x.i}"]`, box); if (r) { openSt(box); box.classList.add('all'); hlSong(x); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2400); } }, 900);
       };
     };
   }

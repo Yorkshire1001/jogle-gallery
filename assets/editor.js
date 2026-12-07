@@ -299,6 +299,111 @@
     changed(); toast('Site text updated');
   };
 
+  // ---------- Spotify playlists ----------
+  (function spotify() {
+    const KEY = 'jogle-spotify', REDIR = location.origin + location.pathname, API = 'https://api.spotify.com/v1';
+    const st = JSON.parse(localStorage.getItem(KEY) || '{}'); const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+    const f = $('#spForm'), logEl = $('#spLog');
+    const log = m => { logEl.insertAdjacentHTML('beforeend', `<div>${esc(m)}</div>`); logEl.scrollTop = 1e9; };
+    $('#spRedir').textContent = REDIR; $('#spRedir').onclick = () => { navigator.clipboard?.writeText(REDIR); toast('Copied'); };
+    const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const connected = () => st.token && st.exp > Date.now() + 60000;
+    function refreshUI() {
+      f.client.value = st.client || '';
+      $('#spSetup').open = !st.client;
+      $('#spStatus').textContent = connected() ? `Connected${st.name ? ' as ' + st.name : ''}.` : (st.client ? 'Not connected. Press Connect.' : 'Paste your Client ID first.');
+      $('#spGo').disabled = !connected();
+      const s = G.spotify || {}; const nd = Object.keys(s.days || {}).length;
+      $('#spHave').innerHTML = s.run || nd ? `On the website: ${s.run ? `<a href="https://open.spotify.com/playlist/${s.run}" target="_blank">whole-run playlist</a>` : ''}${nd ? ` · ${nd} day playlists` : ''}. Publish to website after any change.` : '';
+    }
+    async function refresh() {
+      if (!st.refresh) return false;
+      const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: st.refresh, client_id: st.client }) });
+      if (!r.ok) return false; const t = await r.json();
+      st.token = t.access_token; st.exp = Date.now() + t.expires_in * 1000; if (t.refresh_token) st.refresh = t.refresh_token; save(); return true;
+    }
+    async function sp(path, opt = {}, tries = 0) {
+      if (!connected() && !(await refresh())) throw new Error('Spotify connection expired. Press Connect again.');
+      const r = await fetch(API + path, { ...opt, headers: { Authorization: 'Bearer ' + st.token, 'Content-Type': 'application/json' } });
+      if (r.status === 429 && tries < 6) { const w = (+r.headers.get('Retry-After') || 2) * 1000 + 300; log(`Spotify asked us to slow down, waiting ${Math.round(w / 1000)}s…`); await new Promise(z => setTimeout(z, w)); return sp(path, opt, tries + 1); }
+      if (r.status === 401 && tries < 1 && await refresh()) return sp(path, opt, tries + 1);
+      if (!r.ok) { const t = await r.text(); throw new Error(`Spotify ${r.status}: ${t.slice(0, 200)}`); }
+      return r.status === 204 ? null : r.json();
+    }
+    $('#spotifyBtn').onclick = () => { logEl.innerHTML = ''; refreshUI(); $('#spDlg').showModal(); };
+    $('#spConnect').onclick = async () => {
+      st.client = f.client.value.trim(); save(); if (!st.client) { toast('Paste your Client ID first'); return; }
+      const ver = b64(crypto.getRandomValues(new Uint8Array(48)).buffer), state = b64(crypto.getRandomValues(new Uint8Array(12)).buffer);
+      sessionStorage.setItem('jogle-sp-pkce', JSON.stringify({ ver, state }));
+      const ch = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+      location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: st.client, response_type: 'code', redirect_uri: REDIR, code_challenge_method: 'S256', code_challenge: ch, state, scope: 'playlist-modify-public playlist-modify-private' });
+    };
+    // back from Spotify's sign-in page
+    const q = new URLSearchParams(location.search);
+    if (q.get('code') || q.get('error')) {
+      const pk = JSON.parse(sessionStorage.getItem('jogle-sp-pkce') || '{}'); history.replaceState(null, '', REDIR);
+      (async () => {
+        $('#spDlg').showModal(); logEl.innerHTML = '';
+        if (q.get('error') || q.get('state') !== pk.state) { log('Spotify sign-in was cancelled or did not match. Try Connect again.'); refreshUI(); return; }
+        const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIR, client_id: st.client, code_verifier: pk.ver }) });
+        if (!r.ok) { log('Could not finish connecting: ' + (await r.text()).slice(0, 200)); refreshUI(); return; }
+        const t = await r.json(); st.token = t.access_token; st.refresh = t.refresh_token; st.exp = Date.now() + t.expires_in * 1000; save();
+        try { const me = await sp('/me'); st.name = me.display_name || me.id; save(); } catch (e) { }
+        log('✓ Connected to Spotify.'); refreshUI();
+      })();
+    }
+    $('#spGo').onclick = async () => {
+      $('#spGo').disabled = true; logEl.innerHTML = '';
+      try {
+        const MU = await fetch('data/music.json?v=' + Date.now()).then(r => r.json());
+        const routeDays = (await fetch('data/route.json').then(r => r.json())).days;
+        const seen = new Map(), perDay = {};
+        Object.entries(MU.days).sort((a, b) => a[0] - b[0]).forEach(([n, l]) => l.forEach(([min, a, t, sec, mile, kind]) => {
+          if (kind !== 0 || mile == null) return; const key = a + '|' + t;
+          if (!seen.has(key)) seen.set(key, { a: MU.artists[a], t: MU.tracks[t] });
+          (perDay[n] = perDay[n] || []); if (!perDay[n].includes(key)) perDay[n].push(key);
+        }));
+        const cache = JSON.parse(localStorage.getItem('jogle-sp-match') || '{}');
+        const keys = [...seen.keys()], todo = keys.filter(k => !(k in cache));
+        log(`${keys.length} different songs. Finding them on Spotify${todo.length < keys.length ? ` (${keys.length - todo.length} already found)` : ''}…`);
+        const clean = s => s.replace(/\s*[-–]\s*(Remaster(ed)?|\d{4} Remaster|Live|Mono|Stereo|Radio Edit|Single Version).*$/i, '').replace(/\s*\((feat|with)\.?[^)]*\)/i, '').trim();
+        let done = 0;
+        async function find(k) {
+          const { a, t } = seen.get(k);
+          let r = await sp('/search?' + new URLSearchParams({ q: `track:"${clean(t)}" artist:"${a}"`, type: 'track', limit: 1 }));
+          let it = r.tracks?.items?.[0];
+          if (!it) { r = await sp('/search?' + new URLSearchParams({ q: `${clean(t)} ${a}`, type: 'track', limit: 1 })); it = r.tracks?.items?.[0]; }
+          cache[k] = it ? it.uri : null;
+          if (++done % 50 === 0) { localStorage.setItem('jogle-sp-match', JSON.stringify(cache)); log(`…${done} of ${todo.length}`); }
+        }
+        for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(find));
+        localStorage.setItem('jogle-sp-match', JSON.stringify(cache));
+        const missing = keys.filter(k => !cache[k]); log(`✓ Found ${keys.length - missing.length} of ${keys.length}.${missing.length ? ` Not on Spotify any more: ${missing.slice(0, 5).map(k => seen.get(k).t).join(', ')}${missing.length > 5 ? '…' : ''}` : ''}`);
+        const pub = f.pub.checked;
+        async function make(name, desc, uris) {
+          const pl = await sp('/me/playlists', { method: 'POST', body: JSON.stringify({ name, description: desc, public: pub }) });
+          for (let i = 0; i < uris.length; i += 100) await sp(`/playlists/${pl.id}/items`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
+          return pl.id;
+        }
+        G.spotify = G.spotify || {}; G.spotify.days = G.spotify.days || {};
+        if (f.run.checked) {
+          const uris = keys.map(k => cache[k]).filter(Boolean);
+          G.spotify.run = await make("John o' Groats to Land's End: the soundtrack", `Every song I listened to while running Britain end to end, 18 June to 4 August 2026, in the order I first heard it. ${uris.length} songs. britainendtoend.co.uk`, uris);
+          log(`✓ Whole-run playlist made with ${uris.length} songs.`);
+        }
+        if (f.days.checked) {
+          for (const d of routeDays) {
+            const uris = (perDay[d.day] || []).map(k => cache[k]).filter(Boolean); if (!uris.length) continue;
+            G.spotify.days[d.day] = await make(`JOGLE Day ${d.day}: the soundtrack`, `The songs I ran to on day ${d.day} (${new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}) of John o' Groats to Land's End. britainendtoend.co.uk`, uris);
+            log(`✓ Day ${d.day}: ${uris.length} songs`);
+          }
+        }
+        changed(); log('All done. Now press "Publish to website" so the players appear on the site.'); toast('Playlists made, now publish');
+      } catch (e) { log('✗ ' + e.message); }
+      refreshUI();
+    };
+  })();
+
   // ---------- add photos ----------
   function readExif(buf) {
     const dv = new DataView(buf); if (dv.getUint16(0) !== 0xFFD8) return {};
