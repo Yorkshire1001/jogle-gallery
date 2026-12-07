@@ -690,11 +690,12 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 @media (max-width:900px){.st-runpl{grid-template-columns:1fr}}
 
 /* ---------- weather skies ---------- */
-.chapter.wx{--sky1:#16202a;--sky2:#121815;background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 520px,var(--paper) 1100px) no-repeat,var(--paper);transition:background .6s}
+.chapter.wx{--sky1:#16202a;--sky2:#121815;background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 520px,var(--paper) 1100px) no-repeat,var(--paper)}
 .chapter.wx>*:not(.ch-num):not(.wx-fx){position:relative;z-index:1}
 .chapter .ch-num{z-index:1}
-.wx-fx{position:absolute;left:0;right:0;top:0;height:1000px;overflow:hidden;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
-.wx-fx::before,.wx-fx::after{content:"";position:absolute;inset:0}
+.wx-fx{position:absolute;left:0;right:0;top:0;height:900px;overflow:hidden;pointer-events:none;z-index:0;contain:strict}
+.wx-fx::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(transparent,var(--sky2) 70%,transparent);opacity:0}
+.wx-fx i{position:absolute;display:block;will-change:transform}
 .chapter.wx-sun{--sky1:#174b82;--sky2:#0f2740}
 .chapter.wx-hot{--sky1:#1f5390;--sky2:#2b2418}
 .chapter.wx-fair{--sky1:#2a4a6c;--sky2:#172330}
@@ -702,33 +703,38 @@ footer{text-align:center;font-size:.8rem;color:var(--mute);padding:3rem 1rem;bor
 .chapter.wx-showers{--sky1:#34404b;--sky2:#192026}
 .chapter.wx-rain{--sky1:#2a3138;--sky2:#14181b}
 .chapter.wx-storm{--sky1:#1c1f2b;--sky2:#101216}
-/* sun */
-.wx-sun .wx-fx::before,.wx-hot .wx-fx::before,.wx-fair .wx-fx::before{background:radial-gradient(circle at 64% 64px,#fff6d6 0 34px,rgba(255,215,120,.55) 38px,rgba(255,200,90,.16) 120px,transparent 330px);animation:sunpulse 6s ease-in-out infinite}
-.wx-hot .wx-fx::before{background:radial-gradient(circle at 64% 64px,#fff1c4 0 38px,rgba(255,170,60,.7) 44px,rgba(255,130,40,.25) 150px,transparent 420px)}
-.wx-hot .wx-fx::after{background:linear-gradient(180deg,transparent 30%,rgba(255,140,40,.12) 70%,transparent)}
-.wx-fair .wx-fx::before{background:radial-gradient(circle at 64% 64px,#fff6d6 0 28px,rgba(255,215,120,.4) 32px,rgba(255,200,90,.1) 100px,transparent 260px)}
-@keyframes sunpulse{50%{opacity:.82}}
-/* clouds */
-.wx-fair .wx-fx::after,.wx-cloud .wx-fx::after,.wx-showers .wx-fx::before{background:
-  radial-gradient(ellipse 160px 46px at 20% 90px,rgba(255,255,255,.16),transparent 70%),
-  radial-gradient(ellipse 120px 40px at 28% 74px,rgba(255,255,255,.14),transparent 70%),
-  radial-gradient(ellipse 200px 56px at 70% 120px,rgba(255,255,255,.13),transparent 70%),
-  radial-gradient(ellipse 130px 44px at 76% 98px,rgba(255,255,255,.12),transparent 70%),
-  radial-gradient(ellipse 220px 60px at 45% 210px,rgba(255,255,255,.07),transparent 70%);
-  background-size:200% 100%;animation:drift 70s linear infinite}
-.wx-cloud .wx-fx::after{filter:grayscale(1);opacity:.9}
-@keyframes drift{to{background-position:-100% 0}}
-/* rain */
-.wx-showers .wx-fx::after,.wx-rain .wx-fx::before,.wx-storm .wx-fx::before{background-image:repeating-linear-gradient(105deg,transparent 0 22px,rgba(190,210,230,.16) 22px 23px,transparent 23px 47px);background-size:300px 300px;animation:rainfall .9s linear infinite}
-.wx-showers .wx-fx::after{opacity:.6;-webkit-mask-image:linear-gradient(#000 30%,transparent 70%);mask-image:linear-gradient(#000 30%,transparent 70%)}
-.wx-rain .wx-fx::after,.wx-storm .wx-fx::after{background-image:repeating-linear-gradient(100deg,transparent 0 13px,rgba(190,210,230,.12) 13px 14px,transparent 14px 31px);background-size:220px 220px;animation:rainfall .6s linear infinite}
-@keyframes rainfall{to{background-position:-60px 300px}}
-.wx-storm .wx-fx{animation:flash 9s infinite}
-@keyframes flash{0%,91%,93.5%,100%{background:transparent}92%,94.5%{background:rgba(200,215,255,.18)}}
-.wx-gale .wx-fx::after{animation-duration:30s}
-@media (prefers-reduced-motion:reduce){.wx-fx,.wx-fx::before,.wx-fx::after{animation:none!important}}
+/* sun: a fixed glow plus a gently pulsing halo (opacity only, so it runs on the GPU) */
+.wx-fx .sun{left:calc(64% - 330px);top:-266px;width:660px;height:660px;border-radius:50%;background:radial-gradient(circle,#fff6d6 0 34px,rgba(255,215,120,.55) 38px,rgba(255,200,90,.16) 120px,transparent 330px);animation:sunpulse 6s ease-in-out infinite}
+.wx-hot .wx-fx .sun{background:radial-gradient(circle,#fff1c4 0 38px,rgba(255,170,60,.7) 44px,rgba(255,130,40,.25) 150px,transparent 330px)}
+.wx-fair .wx-fx .sun{transform:scale(.8)}
+.wx-hot .wx-fx .heat{inset:0;background:linear-gradient(180deg,transparent 30%,rgba(255,140,40,.12) 70%,transparent)}
+@keyframes sunpulse{50%{opacity:.8}}
+/* clouds: one wide strip slid sideways */
+.wx-fx .clouds{left:0;top:0;width:200%;height:320px;background:
+  radial-gradient(ellipse 160px 46px at 10% 90px,rgba(255,255,255,.16),transparent 70%),
+  radial-gradient(ellipse 120px 40px at 14% 74px,rgba(255,255,255,.14),transparent 70%),
+  radial-gradient(ellipse 200px 56px at 35% 120px,rgba(255,255,255,.13),transparent 70%),
+  radial-gradient(ellipse 130px 44px at 38% 98px,rgba(255,255,255,.12),transparent 70%),
+  radial-gradient(ellipse 220px 60px at 23% 210px,rgba(255,255,255,.07),transparent 70%),
+  radial-gradient(ellipse 160px 46px at 60% 90px,rgba(255,255,255,.16),transparent 70%),
+  radial-gradient(ellipse 120px 40px at 64% 74px,rgba(255,255,255,.14),transparent 70%),
+  radial-gradient(ellipse 200px 56px at 85% 120px,rgba(255,255,255,.13),transparent 70%),
+  radial-gradient(ellipse 130px 44px at 88% 98px,rgba(255,255,255,.12),transparent 70%),
+  radial-gradient(ellipse 220px 60px at 73% 210px,rgba(255,255,255,.07),transparent 70%);animation:drift 80s linear infinite}
+.wx-cloud .wx-fx .clouds{filter:grayscale(1)}
+.wx-gale .wx-fx .clouds{animation-duration:30s}
+@keyframes drift{to{transform:translate3d(-50%,0,0)}}
+/* rain: a tiled sheet that slides down by exactly one tile, so it loops seamlessly */
+.wx-fx .rain{left:-100px;right:-100px;top:-300px;height:1000px;background-image:repeating-linear-gradient(105deg,transparent 0 22px,rgba(190,210,230,.16) 22px 23px,transparent 23px 47px);background-size:300px 300px;animation:rainfall .9s linear infinite;-webkit-mask-image:linear-gradient(transparent 300px,#000 380px,#000 600px,transparent 950px);mask-image:linear-gradient(transparent 300px,#000 380px,#000 600px,transparent 950px)}
+.wx-fx .rain2{background-image:repeating-linear-gradient(100deg,transparent 0 13px,rgba(190,210,230,.12) 13px 14px,transparent 14px 31px);animation-duration:.6s}
+.wx-showers .wx-fx .rain{opacity:.6}
+@keyframes rainfall{to{transform:translate3d(0,300px,0)}}
+.wx-fx .flash{inset:0;background:rgba(200,215,255,.18);opacity:0;animation:flash 9s infinite}
+@keyframes flash{0%,91%,93.5%,100%{opacity:0}92%,94.5%{opacity:1}}
+.jr-off .wx-fx i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.wx-fx i{animation:none!important}}
 /* badge */
-.wx-badge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:.7rem 0 .2rem;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);font-size:.84rem;color:var(--ink2)}
+.wx-badge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:.7rem 0 .2rem;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);font-size:.84rem;color:var(--ink2)}
 .wx-badge b{color:var(--ink);font-weight:600}
 .wx-ic{font-size:1.25rem;line-height:1}
 /* day dock weather tints */

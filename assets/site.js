@@ -4,9 +4,15 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n, d = 0) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d });
-  const v = Date.now();
+  const v = Date.now(), DV = '20261207a';
+  // data that only changes when the site is rebuilt can be cached by the browser; editor files are always fresh
+  const pre = (f, fb) => fetch(`data/${f}?v=${DV}`).then(r => r.ok ? r.json() : fb).catch(() => fb);
+  const P = { wx: pre('weather.json', {}), mu: pre('music.json', null), kind: pre('kindness.json', []), tally: pre('tally.json', null), grant: pre('grant.json', null) };
+  const lazyFns = {}, hydrated = new Set();
+  const onShow = (n, fn) => { n = +n; if (hydrated.has(n)) fn(); else (lazyFns[n] = lazyFns[n] || []).push(fn); };
+  const hydrate = n => { n = +n; if (hydrated.has(n)) return; hydrated.add(n); (lazyFns[n] || []).forEach(f => f()); delete lazyFns[n]; };
   const [route, photosRaw, gallery] = await Promise.all([
-    fetch('data/route.json?v=' + v).then(r => r.json()),
+    fetch(`data/route.json?v=${DV}`).then(r => r.json()),
     fetch('data/photos.json?v=' + v).then(r => r.json()),
     fetch('data/gallery.json?v=' + v).then(r => r.json())
   ]);
@@ -30,6 +36,7 @@
   });
   const thumb = p => p.src_thumb || `photos/thumb/${p.id}.jpg`;
   const full = p => p.src_full || `photos/full/${p.id}.jpg`;
+  const mini = p => p.src_thumb ? p.src_thumb : `photos/mini/${p.id}.jpg`;
   const dayInfo = n => gallery.days?.[n] || {};
   const dayTitle = n => n === 0 ? (dayInfo(0).title || 'Getting to the start') : (dayInfo(n).title || `Through ${dayMap[n].region}`);
   const dateStr = (iso, o = { weekday: 'short', day: 'numeric', month: 'long' }) => new Date(iso).toLocaleDateString('en-GB', o);
@@ -37,13 +44,16 @@
   const TOTAL = route.total_mi;
   const initHash = location.hash;
   // ---------- weather per day ----------
-  const WX = await fetch('data/weather.json?v=' + v).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const WX = await P.wx;
   const WXL = { sun: ['☀️', 'Sunny, clear blue skies'], hot: ['🥵', 'Hot and sunny'], fair: ['🌤️', 'Sunny spells'], cloud: ['☁️', 'Grey and overcast'], showers: ['🌦️', 'Showers'], rain: ['🌧️', 'Rain'], storm: ['⛈️', 'Thunderstorms'] };
   const wxBadge = n => { const w = WX[n]; if (!w) return ''; const [ic, lab] = WXL[w.k];
     const bits = [`${w.t}°C`, w.rain >= 1 ? `${fmt(w.rain, w.rain < 10 ? 1 : 0)} mm of rain` : null, w.sun >= 1 ? `${w.sun}h of sunshine` : null, w.gale ? `gusty, up to ${w.wind} mph` : null].filter(Boolean);
     return `<div class="wx-badge" title="Weather data: Open-Meteo, for the middle of the day's route"><span class="wx-ic">${ic}</span><b>${esc(w.note || lab)}</b><span>${bits.join(' · ')}</span></div>`; };
+  const wxFx = n => { const w = WX[n]; if (!w) return ''; const k = w.k;
+    const parts = { sun: '<i class="sun"></i>', hot: '<i class="heat"></i><i class="sun"></i>', fair: '<i class="sun"></i><i class="clouds"></i>', cloud: '<i class="clouds"></i>', showers: '<i class="clouds"></i><i class="rain"></i>', rain: '<i class="rain"></i><i class="rain rain2"></i>', storm: '<i class="flash"></i><i class="rain"></i><i class="rain rain2"></i>' }[k] || '';
+    return `<div class="wx-fx" aria-hidden="true">${parts}</div>`; };
   // ---------- Spotify soundtrack data ----------
-  const MU = await fetch('data/music.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+  const MU = await P.mu;
   const songs = {};
   if (MU) Object.entries(MU.days).forEach(([n, l]) => songs[n] = l.map(([min, a, t, sec, mile, kind], i) => ({ i, n: +n, min, a: MU.artists[a], t: MU.tracks[t], sec, mile, kind })));
   const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -52,6 +62,7 @@
   const kindIcon = k => k === 1 ? '🎙' : k === 2 ? '📖' : '♫';
   function openDay(n, scroll = true) {
     n = +n; if (!dayMap[n]) return;
+    hydrate(n);
     $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
     const ch = $('#chapters'); if (ch) ch.scrollTop = 0;
     setDay(n);
@@ -76,7 +87,7 @@
   for (let c = 0; c < 8; c++) {
     const col = document.createElement('div'); col.className = 'col';
     const imgs = mpool.filter((_, i) => i % 8 === c);
-    col.innerHTML = imgs.concat(imgs).map(p => `<img loading="lazy" src="${thumb(p)}" alt="">`).join('');
+    col.innerHTML = imgs.concat(imgs).map(p => `<img loading="lazy" decoding="async" src="${mini(p)}" onerror="this.onerror=null;this.src=this.src.replace('/mini/','/thumb/')" alt="">`).join('');
     mosaic.appendChild(col);
   }
 
@@ -145,17 +156,17 @@
         ${d.summits.length ? `<div class="chips">${d.summits.map(s => `<span class="chip">${esc(s.name)} · ${fmt(s.ft)} ft</span>`).join('')}</div>` : ''}`;
     sec.innerHTML = `<div class="ch-num">${n === 0 ? '0' : n}</div>
       <div class="ch-date">${n === 0 ? 'Before the start' : `Day ${n} · ${dateStr(d.date)}`}</div>
-      ${wxBadge(n)}<div class="wx-fx" aria-hidden="true"></div>
+      ${wxBadge(n)}${wxFx(n)}
       <h2>${esc(dayTitle(n))}</h2>
       ${n === 0 ? '<div class="ch-region">John o\'Groats</div>' : dayInfo(n).title ? `<div class="ch-region">${esc(d.region)}</div>` : '<div class="ch-region"></div>'}
       ${stats}
       <div class="story">${storyHTML(n)}</div>
-      <div class="grid">${gridHTML(list, SHOW)}</div>
+      <div class="grid"></div>
       ${list.length > SHOW ? `<button class="more">Show all ${list.length} photos</button>` : ''}`;
     chapters.appendChild(sec);
     const more = $('.more', sec);
     if (more) more.onclick = () => { $('.grid', sec).innerHTML = gridHTML(list, 999); more.remove(); bindGrid(sec, n); };
-    bindGrid(sec, n);
+    onShow(n, () => { $('.grid', sec).innerHTML = gridHTML(list, SHOW); bindGrid(sec, n); });
   });
   function bindGrid(sec, n) {
     $$('.grid figure', sec).forEach(f => {
@@ -215,7 +226,7 @@
       const m = L.circleMarker([c[0], c[1]], { radius: 4.5, color: '#0d1210', weight: 1.5, fillColor: '#1ed760', fillOpacity: .95, className: 'song-dot' }).addTo(musicLayer);
       m.bindTooltip(`<b>${kindIcon(x.kind)} ${esc(x.t)}</b><br>${esc(x.a)}<br><small>${hhmm(x.min)} · about mile ${fmt(x.mile, 1)}</small>`, { className: 'song-tip', direction: 'top', offset: [0, -4] });
       m.on('mouseover', () => markRow(n, x.i, true)); m.on('mouseout', () => markRow(n, x.i, false));
-      m.on('click', () => { const r = $(`.chapter[data-day="${n}"] .st-row[data-i="${x.i}"]`); if (r) { const box = r.closest('.soundtrack'); openSt(box); box.classList.add('all'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } });
+      m.on('click', () => { const bx = $(`.chapter[data-day="${n}"] .soundtrack`); if (bx) openSt(bx); const r = $(`.chapter[data-day="${n}"] .st-row[data-i="${x.i}"]`); if (r) { const box = bx; box.classList.add('all'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } });
       songDots[x.i] = m;
     });
   }
@@ -294,10 +305,10 @@
     $$('i', bars).forEach(b => { const k = +b.dataset.d; b.className = k < n ? 'done' : k === n ? 'now' : ''; });
   }
   const hud = $('#hud');
-  window.addEventListener('scroll', () => {
-    const j = $('#journey').getBoundingClientRect();
-    hud.classList.toggle('on', j.top < 80);
-  }, { passive: true });
+  const jr = $('#journey'); let hudQ = false;
+  window.addEventListener('scroll', () => { if (hudQ) return; hudQ = true; requestAnimationFrame(() => { hudQ = false; hud.classList.toggle('on', jr.getBoundingClientRect().top < 80); }); }, { passive: true });
+  // pause the weather animations whenever the journey is off screen
+  new IntersectionObserver(es => document.body.classList.toggle('jr-off', !es[0].isIntersecting)).observe(jr);
 
   openDay(initHash.startsWith('#day-') && dayMap[+initHash.slice(5)] ? +initHash.slice(5) : 1, false);
   const rv = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .08 });
@@ -477,10 +488,7 @@
     try { if (navigator.share) { await navigator.share({ title, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast('Link copied — paste it anywhere'); } catch (e) { window.prompt('Copy this link', url); }
   }
-  const [kind, tally] = await Promise.all([
-    fetch('data/kindness.json?v=' + v).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch('data/tally.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null)
-  ]);
+  const [kind, tally] = await Promise.all([P.kind, P.tally]);
   const kindByDay = {}; kind.forEach((k, i) => { k.i = i; (kindByDay[k.day] = kindByDay[k.day] || []).push(k); });
   const goDay = n => openDay(n);
 
@@ -542,7 +550,8 @@
   // ---------- per-chapter additions ----------
   $$('.chapter').forEach(sec => {
     const n = +sec.dataset.day, story = $('.story', sec); if (!story) return;
-    const prof = buildProfile(sec, n); if (prof) story.before(prof);
+    const ph = document.createElement('div'); story.before(ph);
+    onShow(n, () => { const prof = buildProfile(sec, n); prof ? ph.replaceWith(prof) : ph.remove(); });
     const tools = document.createElement('div'); tools.className = 'ch-tools';
     tools.innerHTML = `${(byDay[n] || []).length ? '<button class="play">▶ Slideshow</button>' : ''}<button class="share">Share this day</button>`;
     story.before(tools);
@@ -562,11 +571,12 @@
     const nav = document.createElement('div'); nav.className = 'ch-nav';
     nav.innerHTML = `<div class="cn-row">
         <button class="prev" ${prev ? '' : 'disabled'}><i>‹</i><span><small>Previous</small>${prev ? 'Day ' + (n - 1) : 'Start'}</span></button>
-        <label class="cn-pick"><small>Go to day</small><select aria-label="Go to day">${days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select></label>
+        <label class="cn-pick"><small>Go to day</small><select aria-label="Go to day"><option value="${n}" selected>Day ${n} · ${esc(dayTitle(n))}</option></select></label>
         <button class="next" ${next ? '' : 'disabled'}><span><small>Next</small>${next ? 'Day ' + (n + 1) : 'The end'}</span><i>›</i></button>
       </div>
 `;
     sec.prepend(nav);
+    onShow(n, () => { const sl = $('.cn-pick select', nav); if (sl) sl.innerHTML = days.map(d => `<option value="${d.day}" ${d.day === n ? 'selected' : ''}>Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join(''); });
     if (prev) $('.prev', nav).onclick = () => openDay(n - 1);
     if (next) $('.next', nav).onclick = () => openDay(n + 1);
     $('select', nav).onchange = e => openDay(e.target.value);
@@ -574,7 +584,7 @@
     const foot = document.createElement('div'); foot.className = 'ch-foot';
     const c2 = next ? (byDay[n + 1] || [])[0] : null;
     foot.innerHTML = `
-      ${next ? `<button class="nextcard">${c2 ? `<img src="${thumb(c2)}" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`
+      ${next ? `<button class="nextcard">${c2 ? `<img loading="lazy" src="${mini(c2)}" onerror="this.onerror=null;this.src=this.src.replace('/mini/','/thumb/')" alt="">` : ''}<span><small>Next · Day ${n + 1}</small><b>${esc(dayTitle(n + 1))}</b><em>${fmt(next.mi, 1)} miles · ${fmt(next.ft)} ft</em></span><i>→</i></button>`
              : `<button class="nextcard endcard"><span><small>That's the run</small><b>Meet the trail angels who helped along the way</b><em>Then the pies, the numbers and the book</em></span><i>↓</i></button>`}
 `;
     $('.nextcard', foot).onclick = () => next ? openDay(n + 1) : document.getElementById('angels').scrollIntoView({ behavior: 'smooth' });
@@ -601,13 +611,13 @@
   const sizeDock = () => { const mob = matchMedia('(max-width:900px)').matches; document.querySelector('.mapcol').style.setProperty('--dock', mob ? '0px' : dock.offsetHeight + 'px'); map.invalidateSize(); };
   sizeDock(); window.addEventListener('resize', sizeDock);
   const dockVis = () => { const r = $('#journey').getBoundingClientRect(); dock.classList.toggle('away', !(r.top < innerHeight * .6 && r.bottom > innerHeight * .4)); };
-  window.addEventListener('scroll', dockVis, { passive: true }); dockVis();
+  let dockQ = false; window.addEventListener('scroll', () => { if (dockQ) return; dockQ = true; requestAnimationFrame(() => { dockQ = false; dockVis(); }); }, { passive: true }); dockVis();
   const _openDay = openDay;
   openDay = function (n, scroll) { _openDay(n, scroll); syncDock(+n); };
 
   // ---------- day menu + arrow keys ----------
   const dm = $('#dayMenu');
-  $('#dmGrid').innerHTML = days.map(d => { const c = (byDay[d.day] || [])[0]; return `<a href="#day-${d.day}" data-d="${d.day}"><b>${d.day}</b>${c ? `<img src="${thumb(c)}" alt="">` : ''}<span>${esc(dayTitle(d.day))}</span></a>`; }).join('');
+  $('#dmGrid').innerHTML = days.map(d => { const c = (byDay[d.day] || [])[0]; return `<a href="#day-${d.day}" data-d="${d.day}"><b>${d.day}</b>${c ? `<img loading="lazy" src="${mini(c)}" onerror="this.onerror=null;this.src=this.src.replace('/mini/','/thumb/')" alt="">` : ''}<span>${esc(dayTitle(d.day))}</span></a>`; }).join('');
   $('#dayMenuBtn').onclick = e => { e.stopPropagation(); dm.hidden = !dm.hidden; $$('#dmGrid a').forEach(a => a.classList.toggle('on', +a.dataset.d === current)); if (!dm.hidden) $('#dmGrid a.on')?.scrollIntoView({ block: 'nearest' }); };
   $$('#dmGrid a').forEach(a => a.onclick = e => { e.preventDefault(); dm.hidden = true; goDay(a.dataset.d); });
   document.addEventListener('click', e => { if (!dm.hidden && !dm.contains(e.target)) dm.hidden = true; });
@@ -728,7 +738,7 @@
 
   // ---------- full Facebook blog reader (switch off with "showFullBlog": false in gallery.json) ----------
   if (gallery.showFullBlog !== false) {
-    const blog = await fetch('data/blog.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+    const blog = await pre('blog.json', null);
     if (blog) {
       const rd = document.createElement('div'); rd.id = 'reader'; rd.hidden = true;
       rd.innerHTML = `<div class="rd-panel" role="dialog" aria-label="Full blog">
@@ -765,7 +775,7 @@
   }
 
   // ---------- Grant's journey ----------
-  const GR = await fetch('data/grant.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+  const GR = await P.grant;
   if (GR) {
     const gPhotos = Object.fromEntries(GR.photos.map(p => [p.id, { ...p, src_thumb: `photos/grant/thumb/${p.id}.jpg`, src_full: `photos/grant/full/${p.id}.jpg`, t: null, mile: null, lat: null }]));
     $('#grIntro').textContent = GR.intro; $('#grNote').textContent = GR.note || '';
@@ -773,7 +783,7 @@
     const legEl = $('#grLegs');
     legEl.innerHTML = `<li class="gl-together"><small>Days 1–19 · 18 June to 6 July</small><b>Running together, John o' Groats to Carlisle</b><p>Every step of Scotland side by side with Shaun, from the John o' Groats Trail to the Great Glen, Arran and the Borders. Then on day 20 an infected bite on his shin meant A&E in Carlisle and no more running.</p><button class="gl-go" data-d="1">See the days together →</button></li>` +
       GR.legs.map((L, i) => `<li data-i="${i}"><small>${dateStr(L.date)} · while Shaun was on day ${L.sday}</small><b>${esc(L.title)}</b>${L.mi ? `<em>${fmt(L.mi, L.mi % 1 ? 1 : 0)} miles${L.total ? ` · ${fmt(L.total)} since Carlisle` : ''}</em>` : ''}<p>${esc(L.summary)}</p>
-        ${L.photos.length ? `<div class="gl-photos">${L.photos.map(id => `<img src="photos/grant/thumb/${id}.jpg" data-id="${id}" alt="${esc(gPhotos[id].caption || '')}" style="background:${gPhotos[id].c}">`).join('')}</div>` : ''}
+        ${L.photos.length ? `<div class="gl-photos">${L.photos.map(id => `<img loading="lazy" src="photos/grant/thumb/${id}.jpg" data-id="${id}" alt="${esc(gPhotos[id].caption || '')}" style="background:${gPhotos[id].c}">`).join('')}</div>` : ''}
         <div class="gl-btns">${(window.__showBlog && L.key !== '25th') ? `<button class="gl-blog" data-d="${L.sday}">📖 Read Grant's blog</button>` : ''}<button class="gl-shaun" data-d="${L.sday}">Where was Shaun? Day ${L.sday} →</button></div></li>`).join('');
     $$('.gl-photos img', legEl).forEach(im => im.onclick = () => {
       const L = GR.legs[+im.closest('li').dataset.i];
@@ -830,7 +840,7 @@
   const SHOWN = 8;
   const embed = id => `<iframe src="https://open.spotify.com/embed/playlist/${encodeURIComponent(id)}?utm_source=generator&theme=0" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify playlist"></iframe>`;
   function openSt(box, open = true) {
-    box.classList.toggle('closed', !open); const b = $('.st-top', box); b.setAttribute('aria-expanded', open); $('.st-open', b).textContent = open ? 'Close ▴' : 'Open ▾';
+    if (open) box._build?.(); box.classList.toggle('closed', !open); const b = $('.st-top', box); b.setAttribute('aria-expanded', open); $('.st-open', b).textContent = open ? 'Close ▴' : 'Open ▾';
     const pl = $('.st-player', box); if (open && pl && !pl.firstChild) pl.innerHTML = embed(pl.dataset.pl);
   }
   $$('.chapter').forEach(sec => {
@@ -840,16 +850,19 @@
     const dayPl = (gallery.spotify?.days || {})[n];
     box.innerHTML = `<button class="st-top" aria-expanded="false"><b>🎧 Today's soundtrack</b><span>${list.length} ${list.length === 1 ? 'track' : 'tracks'} · ${hm(mins * 60)} of listening · first at ${hhmm(list[0].min)}</span><em class="st-open">Open ▾</em></button>
       <div class="st-body">${dayPl ? `<div class="st-player" data-pl="${esc(dayPl)}"></div>` : ''}<p class="st-hint">Hover a song to see where I was when it played. Click to find it on Spotify.</p>
-      <ol class="st-rows">${list.map(x => `<li class="st-row${x.mile == null ? ' off' : ''}" data-i="${x.i}"><a href="${spUrl(x)}" target="_blank" rel="noopener"><time>${hhmm(x.min)}</time><span class="st-k">${kindIcon(x.kind)}</span><span class="st-t"><b>${esc(x.t)}</b><i>${esc(x.a)}</i></span><em>${x.mile != null ? 'mile ' + fmt(x.mile, 1) : 'off the road'}</em></a></li>`).join('')}</ol>
+      <ol class="st-rows"></ol>
       ${list.length > SHOWN ? `<button class="st-more">Show all ${list.length} tracks</button>` : ''}</div>`;
+    box._build = () => { if (box._built) return; box._built = true;
+      $('.st-rows', box).innerHTML = list.map(x => `<li class="st-row${x.mile == null ? ' off' : ''}" data-i="${x.i}"><a href="${spUrl(x)}" target="_blank" rel="noopener"><time>${hhmm(x.min)}</time><span class="st-k">${kindIcon(x.kind)}</span><span class="st-t"><b>${esc(x.t)}</b><i>${esc(x.a)}</i></span><em>${x.mile != null ? 'mile ' + fmt(x.mile, 1) : 'off the road'}</em></a></li>`).join('');
+      $$('.st-row', box).forEach(r => {
+        const x = list[+r.dataset.i];
+        r.addEventListener('mouseenter', () => { hlSong(x); songDots[x.i]?.setStyle({ radius: 8, fillColor: '#fff' }); });
+        r.addEventListener('mouseleave', () => { unhlSong(); songDots[x.i]?.setStyle({ radius: 4.5, fillColor: '#1ed760' }); });
+      });
+    };
     (sec.querySelector('.angels-line') || $('.story', sec))?.after(box);
     $('.st-top', box).onclick = () => openSt(box, !box.classList.contains('closed') ? false : true);
     const more = $('.st-more', box); if (more) more.onclick = () => { box.classList.toggle('all'); more.textContent = box.classList.contains('all') ? 'Show fewer' : `Show all ${list.length} tracks`; };
-    $$('.st-row', box).forEach(r => {
-      const x = list[+r.dataset.i];
-      r.addEventListener('mouseenter', () => { hlSong(x); songDots[x.i]?.setStyle({ radius: 8, fillColor: '#fff' }); });
-      r.addEventListener('mouseleave', () => { unhlSong(); songDots[x.i]?.setStyle({ radius: 4.5, fillColor: '#1ed760' }); });
-    });
   });
 
   // ---------- soundtrack: whole run ----------
@@ -887,7 +900,7 @@
       $('#stRandOut').innerHTML = `<div class="rand-card"><small>Day ${x.n} · ${dateStr(d.date)} · ${hhmm(x.min)} · mile ${fmt(x.mile)} of ${fmt(TOTAL)}</small><b>${kindIcon(x.kind)} ${esc(x.t)}</b><i>${esc(x.a)}</i><div><a href="${spUrl(x)}" target="_blank" rel="noopener">Find it on Spotify ↗</a><button>See where I was →</button></div></div>`;
       $('#stRandOut button').onclick = () => {
         openDay(x.n);
-        setTimeout(() => { const box = $(`.chapter[data-day="${x.n}"] .soundtrack`); const r = box && $(`.st-row[data-i="${x.i}"]`, box); if (r) { openSt(box); box.classList.add('all'); hlSong(x); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2400); } }, 900);
+        setTimeout(() => { const box = $(`.chapter[data-day="${x.n}"] .soundtrack`); if (box) openSt(box); const r = box && $(`.st-row[data-i="${x.i}"]`, box); if (r) { box.classList.add('all'); hlSong(x); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2400); } }, 900);
       };
     };
   }
