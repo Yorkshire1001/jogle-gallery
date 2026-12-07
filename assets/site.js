@@ -36,6 +36,12 @@
   const hm = s => `${Math.floor(s / 3600)}h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}m`;
   const TOTAL = route.total_mi;
   const initHash = location.hash;
+  // ---------- weather per day ----------
+  const WX = await fetch('data/weather.json?v=' + v).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const WXL = { sun: ['☀️', 'Sunny, clear blue skies'], hot: ['🥵', 'Hot and sunny'], fair: ['🌤️', 'Sunny spells'], cloud: ['☁️', 'Grey and overcast'], showers: ['🌦️', 'Showers'], rain: ['🌧️', 'Rain'], storm: ['⛈️', 'Thunderstorms'] };
+  const wxBadge = n => { const w = WX[n]; if (!w) return ''; const [ic, lab] = WXL[w.k];
+    const bits = [`${w.t}°C`, w.rain >= 1 ? `${fmt(w.rain, w.rain < 10 ? 1 : 0)} mm of rain` : null, w.sun >= 1 ? `${w.sun}h of sunshine` : null, w.gale ? `gusty, up to ${w.wind} mph` : null].filter(Boolean);
+    return `<div class="wx-badge" title="Weather data: Open-Meteo, for the middle of the day's route"><span class="wx-ic">${ic}</span><b>${esc(w.note || lab)}</b><span>${bits.join(' · ')}</span></div>`; };
   // ---------- Spotify soundtrack data ----------
   const MU = await fetch('data/music.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
   const songs = {};
@@ -128,7 +134,7 @@
   order.forEach(n => {
     const d = dayMap[n], list = byDay[n] || [];
     const sec = document.createElement('section');
-    sec.className = 'chapter' + (n === 0 ? ' prologue' : ''); sec.id = 'day-' + n; sec.dataset.day = n;
+    sec.className = 'chapter' + (n === 0 ? ' prologue' : '') + (WX[n] ? ` wx wx-${WX[n].k}${WX[n].gale ? ' wx-gale' : ''}` : ''); sec.id = 'day-' + n; sec.dataset.day = n;
     const stats = n === 0 ? '' : `<div class="stats">
         <div><b>${fmt(d.mi, 1)}</b><span>miles</span></div>
         <div><b>${fmt(d.ft)}</b><span>ft climbed</span></div>
@@ -139,6 +145,7 @@
         ${d.summits.length ? `<div class="chips">${d.summits.map(s => `<span class="chip">${esc(s.name)} · ${fmt(s.ft)} ft</span>`).join('')}</div>` : ''}`;
     sec.innerHTML = `<div class="ch-num">${n === 0 ? '0' : n}</div>
       <div class="ch-date">${n === 0 ? 'Before the start' : `Day ${n} · ${dateStr(d.date)}`}</div>
+      ${wxBadge(n)}<div class="wx-fx" aria-hidden="true"></div>
       <h2>${esc(dayTitle(n))}</h2>
       ${n === 0 ? '<div class="ch-region">John o\'Groats</div>' : dayInfo(n).title ? `<div class="ch-region">${esc(d.region)}</div>` : '<div class="ch-region"></div>'}
       ${stats}
@@ -579,7 +586,7 @@
   dock.innerHTML = `<div class="dk-row"><button class="dk-prev">‹ <span>Previous</span></button>
       <select aria-label="Go to day">${days.map(d => `<option value="${d.day}">Day ${d.day} · ${esc(dayTitle(d.day))}</option>`).join('')}</select>
       <button class="dk-next"><span>Next day</span> ›</button></div>
-    <div class="dk-grid">${days.map(d => `<button data-d="${d.day}" title="Day ${d.day}: ${esc(dayTitle(d.day))}">${d.day}</button>`).join('')}</div>`;
+    <div class="dk-grid">${days.map(d => `<button data-d="${d.day}" class="${WX[d.day] ? 'wxb-' + WX[d.day].k : ''}" title="Day ${d.day}: ${esc(dayTitle(d.day))}${WX[d.day] ? ' · ' + WXL[WX[d.day].k][1] : ''}">${d.day}</button>`).join('')}</div>`;
   document.querySelector('.mapcol').appendChild(dock);
   $('.dk-prev', dock).onclick = () => current > 1 && openDay(current - 1);
   $('.dk-next', dock).onclick = () => current < 48 && openDay(current + 1);
