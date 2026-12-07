@@ -311,8 +311,43 @@
   new IntersectionObserver(es => document.body.classList.toggle('jr-off', !es[0].isIntersecting)).observe(jr);
 
   openDay(initHash.startsWith('#day-') && dayMap[+initHash.slice(5)] ? +initHash.slice(5) : 1, false);
-  const rv = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('in')), { threshold: .08 });
-  $$('.chapter h2, .chapter .stats, .chapter .story, .chapter .grid').forEach(el => { el.classList.add('reveal'); rv.observe(el); });
+  // ---------- page navigation: where am I, fast jumps, back to top ----------
+  const SECS = [['hero', ''], ['intro', ''], ['journey', 'The journey'], ['angels', 'Trail angels'], ['grant', "Grant's journey"], ['tally', 'Pies & flat whites'], ['soundtrack', 'The soundtrack'], ['kitpromo', 'Kit list'], ['numbers', 'The run in numbers'], ['book', 'The book']].filter(([id]) => document.getElementById(id));
+  let secNow = null, spyQ = false;
+  function spy() {
+    const line = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 56) + innerHeight * .3;
+    let cur = SECS[0][0]; for (const [id] of SECS) if (document.getElementById(id).getBoundingClientRect().top <= line) cur = id;
+    if (cur === secNow) return; secNow = cur;
+    hud.classList.toggle('in-journey', cur === 'journey' || cur === 'intro' || cur === 'hero');
+    $('#hudSec').textContent = (SECS.find(s => s[0] === cur) || [])[1] || '';
+    $$('#hudLinks a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur));
+  }
+  window.addEventListener('scroll', () => { if (spyQ) return; spyQ = true; requestAnimationFrame(() => { spyQ = false; spy(); }); }, { passive: true }); spy();
+  // far jumps: leap most of the way instantly, then glide the last stretch (a smooth scroll over 10 screens feels sluggish)
+  function goTo(el) {
+    const hudH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 56;
+    const off = el.id === 'journey' ? hudH : hudH + 8;
+    const target = () => el.getBoundingClientRect().top + scrollY - off;
+    const dist = target() - scrollY;
+    if (Math.abs(dist) > innerHeight * 2) window.scrollTo({ top: target() - Math.sign(dist) * innerHeight * .8, behavior: 'instant' });
+    // things above can change height as they come into view, so aim again on the next frame and once more when we arrive
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: target(), behavior: 'smooth' });
+      let tries = 0; const fix = () => { if (Math.abs(el.getBoundingClientRect().top - off) > 6 && tries++ < 3) { window.scrollTo({ top: target(), behavior: 'smooth' }); setTimeout(fix, 700); } };
+      setTimeout(fix, 900);
+    });
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return;
+    const id = a.getAttribute('href').slice(1); if (!id || id.startsWith('day-') || id.startsWith('p-')) return;
+    const el = document.getElementById(id); if (!el) return;
+    e.preventDefault(); goTo(el); closeSecMenu();
+  });
+  $('#hudTop').onclick = () => { window.scrollTo({ top: Math.min(scrollY, innerHeight * 1.5), behavior: 'instant' }); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })); };
+  const secBtn = $('#hudMenuBtn');
+  function closeSecMenu() { hud.classList.remove('links-open'); secBtn.setAttribute('aria-expanded', 'false'); }
+  secBtn.onclick = e => { e.stopPropagation(); const o = !hud.classList.contains('links-open'); hud.classList.toggle('links-open', o); secBtn.setAttribute('aria-expanded', o); };
+  document.addEventListener('click', e => { if (!e.target.closest('#hudLinks, #hudMenuBtn')) closeSecMenu(); });
 
   // ---------- lightbox ----------
   const lb = $('#lightbox');

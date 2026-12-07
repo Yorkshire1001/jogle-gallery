@@ -56,11 +56,13 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" aria-live="polite">
-  <div class="hud-left"><button id="dayMenuBtn" class="daybtn" title="Jump to a day (or use ← → keys)"><b id="hudDay">Day 1</b><span class="caret">▾</span></button><span id="hudDate"></span></div>
+  <div class="hud-left"><button id="dayMenuBtn" class="daybtn" title="Jump to a day (or use ← → keys)"><b id="hudDay">Day 1</b><span class="caret">▾</span></button><span id="hudDate"></span><b class="hud-sec" id="hudSec"></b></div>
   <div class="hud-bars" id="hudBars" title="Jump to any day"></div>
-  <nav class="hud-links"><a href="#journey">Journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant</a><a href="#tally">Pies &amp; flat whites</a><a href="#soundtrack">Music</a><a href="#numbers">Numbers</a><a href="#book">Book</a></nav>
+  <button class="hud-menu" id="hudMenuBtn" aria-expanded="false">Sections ▾</button>
+  <nav class="hud-links" id="hudLinks"><a href="#journey">Journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant</a><a href="#tally">Pies &amp; flat whites</a><a href="#soundtrack">Music</a><a href="#numbers">Numbers</a><a href="#book">Book</a></nav>
   <a class="hud-kit" href="kit.html">🎒 Kit &amp; stats</a>
   <div class="hud-right"><span id="hudMile">Mile 0</span><span class="of"> / <span id="hudTotal"></span></span></div>
+  <button class="hud-top" id="hudTop" title="Back to the top" aria-label="Back to the top">↑</button>
   <div class="hud-progress"><i id="hudProg"></i></div>
   <div id="dayMenu" hidden><div class="dm-head"><b>Jump to a day</b><span>Tip: use ← and → to move between days</span></div><div class="dm-grid" id="dmGrid"></div></div>
 </div>
