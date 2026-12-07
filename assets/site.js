@@ -932,11 +932,6 @@
       $('.st-days').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     const row = (name, sub, c, top) => `<li><span class="sl-bar" style="width:${c / top * 100}%"></span><span class="sl-n"><b>${esc(name)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span><em>${c}</em></li>`;
-    $('#stArtists').innerHTML = artists.slice(0, 12).map(([a, c]) => row(a, '', c, artists[0][1])).join('');
-    $$('#stArtists li').forEach((li, i) => li.onclick = () => highlight(artists[i][0], x => x.a === artists[i][0], li));
-    $('#stTracks').innerHTML = tracks.slice(0, 12).map(([k, c]) => { const [t, a] = k.split('\u0000'); return row(t, a, c, tracks[0][1]); }).join('');
-    $$('#stTracks li').forEach((li, i) => { const [t, a] = tracks[i][0].split('\u0000'); li.onclick = () => highlight(t, x => x.t === t && x.a === a, li); });
-    $$('#stArtists, #stTracks').forEach(ol => { ol.classList.add('short'); const b = document.createElement('button'); b.className = 'st-listmore'; b.textContent = 'Show top 12'; b.onclick = () => { const s = ol.classList.toggle('short'); b.textContent = s ? 'Show top 12' : 'Show top 6'; }; ol.after(b); });
     const hrs = Array(24).fill(0); music.forEach(x => hrs[Math.floor(x.min / 60) % 24]++);
     const hm2 = Math.max(...hrs), h0 = hrs.findIndex(c => c >= hm2 * .02), h1 = 23 - [...hrs].reverse().findIndex(c => c >= hm2 * .02);
     $('#stHours').innerHTML = hrs.slice(h0, h1 + 1).map((c, i) => `<div title="${c} songs"><i style="height:${Math.max(2, c / hm2 * 100)}%"></i><small>${String(h0 + i).padStart(2, '0')}</small></div>`).join('');
