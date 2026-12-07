@@ -818,8 +818,9 @@
     const legEl = $('#grLegs');
     legEl.innerHTML = `<li class="gl-together"><small>Days 1–19 · 18 June to 6 July</small><b>Running together, John o' Groats to Carlisle</b><p>Every step of Scotland side by side with Shaun, from the John o' Groats Trail to the Great Glen, Arran and the Borders. Then on day 20 an infected bite on his shin meant A&E in Carlisle and no more running.</p><button class="gl-go" data-d="1">See the days together →</button></li>` +
       GR.legs.map((L, i) => `<li data-i="${i}"><small>${dateStr(L.date)} · while Shaun was on day ${L.sday}</small><b>${esc(L.title)}</b>${L.mi ? `<em>${fmt(L.mi, L.mi % 1 ? 1 : 0)} miles${L.total ? ` · ${fmt(L.total)} since Carlisle` : ''}</em>` : ''}<p>${esc(L.summary)}</p>
-        ${L.photos.length ? `<div class="gl-photos">${L.photos.map(id => `<img loading="lazy" src="photos/grant/thumb/${id}.jpg" data-id="${id}" alt="${esc(gPhotos[id].caption || '')}" style="background:${gPhotos[id].c}">`).join('')}</div>` : ''}
+        ${L.photos.length ? `<div class="gl-photos${L.photos.length > 4 ? ' folded' : ''}">${L.photos.length > 4 ? `<button class="gl-more">+${L.photos.length - 4} more</button>` : ''}${L.photos.map(id => `<img loading="lazy" src="photos/grant/thumb/${id}.jpg" data-id="${id}" alt="${esc(gPhotos[id].caption || '')}" style="background:${gPhotos[id].c}">`).join('')}</div>` : ''}
         <div class="gl-btns">${(window.__showBlog && L.key !== '25th') ? `<button class="gl-blog" data-d="${L.sday}">📖 Read Grant's blog</button>` : ''}<button class="gl-shaun" data-d="${L.sday}">Where was Shaun? Day ${L.sday} →</button></div></li>`).join('');
+    $$('.gl-more', legEl).forEach(b => b.onclick = e => { e.stopPropagation(); b.parentElement.classList.remove('folded'); b.remove(); });
     $$('.gl-photos img', legEl).forEach(im => im.onclick = () => {
       const L = GR.legs[+im.closest('li').dataset.i];
       const list = L.photos.map(id => ({ ...gPhotos[id], label: `Grant · ${dateStr(L.date)} · ${L.title}` }));
@@ -926,6 +927,7 @@
     $$('#stArtists li').forEach((li, i) => li.onclick = () => highlight(artists[i][0], x => x.a === artists[i][0], li));
     $('#stTracks').innerHTML = tracks.slice(0, 12).map(([k, c]) => { const [t, a] = k.split('\u0000'); return row(t, a, c, tracks[0][1]); }).join('');
     $$('#stTracks li').forEach((li, i) => { const [t, a] = tracks[i][0].split('\u0000'); li.onclick = () => highlight(t, x => x.t === t && x.a === a, li); });
+    $$('#stArtists, #stTracks').forEach(ol => { ol.classList.add('short'); const b = document.createElement('button'); b.className = 'st-listmore'; b.textContent = 'Show top 12'; b.onclick = () => { const s = ol.classList.toggle('short'); b.textContent = s ? 'Show top 12' : 'Show top 6'; }; ol.after(b); });
     const hrs = Array(24).fill(0); music.forEach(x => hrs[Math.floor(x.min / 60) % 24]++);
     const hm2 = Math.max(...hrs), h0 = hrs.findIndex(c => c >= hm2 * .02), h1 = 23 - [...hrs].reverse().findIndex(c => c >= hm2 * .02);
     $('#stHours').innerHTML = hrs.slice(h0, h1 + 1).map((c, i) => `<div title="${c} songs"><i style="height:${Math.max(2, c / hm2 * 100)}%"></i><small>${String(h0 + i).padStart(2, '0')}</small></div>`).join('');

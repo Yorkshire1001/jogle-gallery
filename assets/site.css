@@ -775,3 +775,27 @@ section[id],#journey,#hero{scroll-margin-top:var(--hud)}
   #hud .hud-links a.on:after{display:none}
 }
 @media (max-width:600px){.hud-kit{display:none}#hud{gap:.6rem;padding:0 .8rem}}
+/* intro: links and steps first, then the text */
+#intro{grid-template-columns:1fr;align-items:start;padding-top:9vh}
+#intro .intro-text{max-width:60ch}
+/* Grant: fold long photo rows */
+.gl-photos{flex-wrap:nowrap;overflow:hidden;align-items:center}
+.gl-photos:not(.folded){flex-wrap:wrap}
+.gl-photos.folded img:nth-of-type(n+5){display:none}
+.gl-photos img{height:58px}
+.gl-more{order:99;flex:none;height:58px;padding:0 12px;border-radius:6px;border:1px solid #2f7fd855;background:#16202b;color:#7fb8ff;font:600 .8rem var(--sans);cursor:pointer}
+.gl-more:hover{border-color:#2f7fd8}
+.gr-legs li{padding:13px 15px}
+.gr-legs p{margin:.15rem 0 .45rem;font-size:.92rem}
+/* soundtrack: shorter top lists */
+.st-list.short li:nth-child(n+7){display:none}
+.st-listmore{margin-top:8px;background:none;border:1px solid #1ed76066;color:#1ed760;border-radius:999px;padding:6px 14px;font:600 .8rem var(--sans);cursor:pointer}
+.st-listmore:hover{background:#1ed7601a}
+.gr-legs{gap:8px}
+.gr-legs b{font-size:1.2rem;margin:.15rem 0}
+.gr-legs em{margin-bottom:.25rem;font-size:.8rem}
+.gr-legs p{font-size:.88rem;line-height:1.5;margin:.1rem 0 .4rem}
+.gl-photos{margin:.3rem 0 .45rem}
+.gl-photos img,.gl-more{height:50px}
+.gl-btns{gap:6px!important;margin-top:0!important}
+.gl-btns button,.gl-go{padding:.32em .85em!important;font-size:.78rem!important}
