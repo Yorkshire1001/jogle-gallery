@@ -721,7 +721,7 @@
   if (tally) $('#angRaised').textContent = `£${fmt(tally.raised)} (£${fmt(tally.raisedGiftAid)} with Gift Aid)`;
   $('#angList').innerHTML = kind.map(k => `<li data-i="${k.i}"><small>Day ${k.day}</small><b>${esc(k.who)}</b><p>${esc(k.what)}</p></li>`).join('');
   const angList = $('#angList');
-  if (kind.length > 12) { angList.classList.add('short'); const b = document.createElement('button'); b.className = 'ang-more'; b.textContent = `Show all ${kind.length} trail angels`; b.onclick = () => { const s = angList.classList.toggle('short'); b.textContent = s ? `Show all ${kind.length} trail angels` : 'Show fewer'; if (s) angList.scrollIntoView({ block: 'nearest' }); }; angList.after(b); }
+  if (kind.length > 12) { angList.classList.add('short'); const b = document.createElement('button'); b.className = 'ang-more'; b.textContent = 'Show all trail angels'; b.onclick = () => { const s = angList.classList.toggle('short'); b.textContent = s ? 'Show all trail angels' : 'Show fewer'; if (s) angList.scrollIntoView({ block: 'nearest' }); }; angList.after(b); }
   function initAng() {
     if (angMap || !kind.length) return;
     angMap = L.map('angMap', { zoomControl: false, scrollWheelZoom: false, dragging: !TOUCH }); L.control.zoom({ position: 'bottomright' }).addTo(angMap);
