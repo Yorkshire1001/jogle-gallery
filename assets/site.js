@@ -36,6 +36,14 @@
   const hm = s => `${Math.floor(s / 3600)}h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}m`;
   const TOTAL = route.total_mi;
   const initHash = location.hash;
+  // ---------- Spotify soundtrack data ----------
+  const MU = await fetch('data/music.json?v=' + v).then(r => r.ok ? r.json() : null).catch(() => null);
+  const songs = {};
+  if (MU) Object.entries(MU.days).forEach(([n, l]) => songs[n] = l.map(([min, a, t, sec, mile, kind], i) => ({ i, n: +n, min, a: MU.artists[a], t: MU.tracks[t], sec, mile, kind })));
+  const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const songAt = (n, mile) => { let b = null; for (const x of songs[n] || []) if (x.mile != null && Math.abs(x.mile - mile) < 0.5 && (!b || Math.abs(x.mile - mile) < Math.abs(b.mile - mile))) b = x; return b; };
+  const spUrl = x => 'https://open.spotify.com/search/' + encodeURIComponent(x.kind === 0 ? `${x.t} ${x.a}` : x.t);
+  const kindIcon = k => k === 1 ? '🎙' : k === 2 ? '📖' : '♫';
   function openDay(n, scroll = true) {
     n = +n; if (!dayMap[n]) return;
     $$('.chapter').forEach(c => c.classList.toggle('active', +c.dataset.day === n));
@@ -192,6 +200,27 @@
   map.fitBounds(allBounds, { padding: [20, 20] });
   const dayLayer = L.layerGroup().addTo(map);
   let markerEls = {}, runner = null, runAnim = null, current = null;
+  const musicLayer = L.layerGroup().addTo(map); let musicOn = true, songDots = {}, songHl = null;
+  function drawMusic(n) {
+    musicLayer.clearLayers(); songDots = {}; const d = dayMap[n]; if (!d) return;
+    (songs[n] || []).forEach(x => {
+      if (x.mile == null) return; const c = coordAt(d, x.mile); if (!c) return;
+      const m = L.circleMarker([c[0], c[1]], { radius: 4.5, color: '#0d1210', weight: 1.5, fillColor: '#1ed760', fillOpacity: .95, className: 'song-dot' }).addTo(musicLayer);
+      m.bindTooltip(`<b>${kindIcon(x.kind)} ${esc(x.t)}</b><br>${esc(x.a)}<br><small>${hhmm(x.min)} · about mile ${fmt(x.mile, 1)}</small>`, { className: 'song-tip', direction: 'top', offset: [0, -4] });
+      m.on('mouseover', () => markRow(n, x.i, true)); m.on('mouseout', () => markRow(n, x.i, false));
+      m.on('click', () => { const r = $(`.chapter[data-day="${n}"] .st-row[data-i="${x.i}"]`); if (r) { const box = r.closest('.soundtrack'); box.classList.add('all'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } });
+      songDots[x.i] = m;
+    });
+  }
+  function markRow(n, i, on) { $(`.chapter[data-day="${n}"] .st-row[data-i="${i}"]`)?.classList.toggle('hl', on); }
+  function hlSong(x) {
+    if (current !== x.n) setDay(x.n);
+    if (songHl) { songHl.remove(); songHl = null; }
+    if (x.mile == null) return; const c = coordAt(dayMap[x.n], x.mile); if (!c) return;
+    cancelAnimationFrame(runAnim); if (runner) runner.setLatLng(c);
+    songHl = L.marker(c, { icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: '<div class="song-pin">♫</div>' }), interactive: false, zIndexOffset: 1500 }).addTo(map);
+  }
+  function unhlSong() { if (songHl) { songHl.remove(); songHl = null; } }
 
   function styleDays(n) {
     days.forEach(d => dayLines[d.day].forEach(l => {
@@ -225,6 +254,7 @@
       m.getElement()?.addEventListener('mouseenter', () => $(`figure[data-id="${p.id}"]`)?.classList.add('hl'));
       m.getElement()?.addEventListener('mouseleave', () => $(`figure[data-id="${p.id}"]`)?.classList.remove('hl'));
     });
+    drawMusic(n);
     if (coords.length > 1) {
       L.marker(coords[0], { icon: L.divIcon({ className: '', html: `<span class="endpin">Start · mile ${fmt(d.mile_start)}</span>` }), interactive: false }).addTo(dayLayer);
       L.marker(coords[coords.length - 1], { icon: L.divIcon({ className: '', html: `<span class="endpin">End · mile ${fmt(d.mile_end)}</span>` }), interactive: false }).addTo(dayLayer);
@@ -485,7 +515,7 @@
       let best = pts[0]; for (const p of pts) if (Math.abs(p.m - mile) < Math.abs(best.m - mile)) best = p;
       cur.setAttribute('x1', f * W); cur.setAttribute('x2', f * W);
       let near = null; for (const p of list) if (Math.abs(p.mile - mile) < 0.7 && (!near || Math.abs(p.mile - mile) < Math.abs(near.mile - mile))) near = p;
-      tip.innerHTML = `${near ? `<img src="${thumb(near)}" style="aspect-ratio:${((near.w && near.h) ? near.w / near.h : 1.33).toFixed(3)}">` : ''}<span>Mile ${fmt(mile, 1)} · ${fmt(Math.round(best.h * 3.281))} ft</span>`;
+      tip.innerHTML = `${near ? `<img src="${thumb(near)}" style="aspect-ratio:${((near.w && near.h) ? near.w / near.h : 1.33).toFixed(3)}">` : ''}<span>Mile ${fmt(mile, 1)} · ${fmt(Math.round(best.h * 3.281))} ft</span>${(sg => sg ? `<span class="pt-song">${kindIcon(sg.kind)} ${esc(sg.t)} · ${esc(sg.a)}</span>` : '')(songAt(n, mile))}`;
       tip.style.left = (f * 100) + '%';
       prof.classList.add('on');
       if (current !== n) setDay(n);
@@ -784,6 +814,69 @@
     dPhotosOn = !dPhotosOn; setTog($('#dPhotos'), dPhotosOn);
     $('#map').classList.toggle('no-photos', !dPhotosOn);
   };
+  // ---------- soundtrack: per day ----------
+  $('#dMusic').onclick = () => {
+    musicOn = !musicOn; const b = $('#dMusic'); b.classList.toggle('on', musicOn); b.textContent = musicOn ? '🎵 Music on' : '🎵 Music off';
+    musicOn ? map.addLayer(musicLayer) : map.removeLayer(musicLayer);
+  };
+  if (!MU) { $('#dMusic').remove(); $('#soundtrack')?.remove(); $$('a[href="#soundtrack"]').forEach(a => a.remove()); }
+  const SHOWN = 8;
+  $$('.chapter').forEach(sec => {
+    const n = +sec.dataset.day, list = songs[n]; if (!list || !list.length) return;
+    const onRun = list.filter(x => x.mile != null), mins = Math.round(list.reduce((t, x) => t + x.sec, 0) / 60);
+    const box = document.createElement('div'); box.className = 'soundtrack';
+    box.innerHTML = `<div class="st-top"><b>🎧 Today's soundtrack</b><span>${list.length} ${list.length === 1 ? 'track' : 'tracks'} · ${hm(mins * 60)} of listening · first at ${hhmm(list[0].min)}</span></div>
+      <p class="st-hint">Hover a song to see where I was when it played. Click to find it on Spotify.</p>
+      <ol class="st-rows">${list.map(x => `<li class="st-row${x.mile == null ? ' off' : ''}" data-i="${x.i}"><a href="${spUrl(x)}" target="_blank" rel="noopener"><time>${hhmm(x.min)}</time><span class="st-k">${kindIcon(x.kind)}</span><span class="st-t"><b>${esc(x.t)}</b><i>${esc(x.a)}</i></span><em>${x.mile != null ? 'mile ' + fmt(x.mile, 1) : 'off the road'}</em></a></li>`).join('')}</ol>
+      ${list.length > SHOWN ? `<button class="st-more">Show all ${list.length} tracks</button>` : ''}`;
+    (sec.querySelector('.angels-line') || $('.story', sec))?.after(box);
+    const more = $('.st-more', box); if (more) more.onclick = () => { box.classList.toggle('all'); more.textContent = box.classList.contains('all') ? 'Show fewer' : `Show all ${list.length} tracks`; };
+    $$('.st-row', box).forEach(r => {
+      const x = list[+r.dataset.i];
+      r.addEventListener('mouseenter', () => { hlSong(x); songDots[x.i]?.setStyle({ radius: 8, fillColor: '#fff' }); });
+      r.addEventListener('mouseleave', () => { unhlSong(); songDots[x.i]?.setStyle({ radius: 4.5, fillColor: '#1ed760' }); });
+    });
+  });
+
+  // ---------- soundtrack: whole run ----------
+  if (MU) {
+    const allS = Object.values(songs).flat(), music = allS.filter(x => x.kind === 0);
+    const count = (arr, key) => { const m = new Map(); arr.forEach(x => { const k = key(x); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+    const artists = count(music, x => x.a), tracks = count(music, x => x.t + '\u0000' + x.a);
+    const totalMin = Math.round(allS.reduce((t, x) => t + x.sec, 0) / 60);
+    $('#stStats').innerHTML = [[fmt(music.length), 'songs played'], [fmt(Math.round(totalMin / 60)), 'hours of listening'], [fmt(artists.length), 'different artists'], [esc(artists[0][0]), 'most played artist'], [esc(tracks[0][0].split('\u0000')[0]), 'most played song']].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+    const perDay = days.map(d => Math.round((songs[d.day] || []).reduce((t, x) => t + x.sec, 0) / 60)), mx = Math.max(...perDay);
+    const strip = $('#stStrip');
+    strip.innerHTML = days.map((d, i) => `<button data-d="${d.day}" title="Day ${d.day} · ${perDay[i]} min"><i style="height:${Math.max(3, perDay[i] / mx * 100)}%"></i><small>${d.day}</small></button>`).join('');
+    $$('button', strip).forEach(b => b.onclick = () => openDay(b.dataset.d));
+    let pick = null;
+    function highlight(label, test, li) {
+      if (pick === li) { pick = null; li.classList.remove('on'); strip.classList.remove('filter'); $$('button', strip).forEach(b => { b.classList.remove('hit'); b.querySelector('b')?.remove(); }); $('#stDayNote').textContent = 'Tap a day to open it'; return; }
+      pick = li; $$('.st-list li').forEach(x => x.classList.toggle('on', x === li)); strip.classList.add('filter');
+      let nd = 0;
+      $$('button', strip).forEach(b => { const c = (songs[b.dataset.d] || []).filter(test).length; b.classList.toggle('hit', c > 0); b.querySelector('b')?.remove(); if (c) { nd++; b.insertAdjacentHTML('afterbegin', `<b>${c}</b>`); } });
+      $('#stDayNote').textContent = `${label}: played on ${nd} ${nd === 1 ? 'day' : 'days'}`;
+      $('.st-days').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    const row = (name, sub, c, top) => `<li><span class="sl-bar" style="width:${c / top * 100}%"></span><span class="sl-n"><b>${esc(name)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</span><em>${c}</em></li>`;
+    $('#stArtists').innerHTML = artists.slice(0, 12).map(([a, c]) => row(a, '', c, artists[0][1])).join('');
+    $$('#stArtists li').forEach((li, i) => li.onclick = () => highlight(artists[i][0], x => x.a === artists[i][0], li));
+    $('#stTracks').innerHTML = tracks.slice(0, 12).map(([k, c]) => { const [t, a] = k.split('\u0000'); return row(t, a, c, tracks[0][1]); }).join('');
+    $$('#stTracks li').forEach((li, i) => { const [t, a] = tracks[i][0].split('\u0000'); li.onclick = () => highlight(t, x => x.t === t && x.a === a, li); });
+    const hrs = Array(24).fill(0); music.forEach(x => hrs[Math.floor(x.min / 60) % 24]++);
+    const hm2 = Math.max(...hrs), h0 = hrs.findIndex(c => c >= hm2 * .02), h1 = 23 - [...hrs].reverse().findIndex(c => c >= hm2 * .02);
+    $('#stHours').innerHTML = hrs.slice(h0, h1 + 1).map((c, i) => `<div title="${c} songs"><i style="height:${Math.max(2, c / hm2 * 100)}%"></i><small>${String(h0 + i).padStart(2, '0')}</small></div>`).join('');
+    const runSongs = allS.filter(x => x.mile != null);
+    $('#stRandom').onclick = () => {
+      const x = runSongs[Math.floor(Math.random() * runSongs.length)], d = dayMap[x.n];
+      $('#stRandOut').innerHTML = `<div class="rand-card"><small>Day ${x.n} · ${dateStr(d.date)} · ${hhmm(x.min)} · mile ${fmt(x.mile)} of ${fmt(TOTAL)}</small><b>${kindIcon(x.kind)} ${esc(x.t)}</b><i>${esc(x.a)}</i><div><a href="${spUrl(x)}" target="_blank" rel="noopener">Find it on Spotify ↗</a><button>See where I was →</button></div></div>`;
+      $('#stRandOut button').onclick = () => {
+        openDay(x.n);
+        setTimeout(() => { const box = $(`.chapter[data-day="${x.n}"] .soundtrack`); const r = box && $(`.st-row[data-i="${x.i}"]`, box); if (r) { box.classList.add('all'); hlSong(x); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 2400); } }, 900);
+      };
+    };
+  }
+
   // ---------- deep links ----------
   const h = initHash;
   if (h.startsWith('#p-')) { const p = visible.find(x => x.id === h.slice(3)); if (p) openLightbox(byDay[p.day], p.id); }

@@ -16,7 +16,7 @@
 <!-- ============ HERO ============ -->
 <nav class="topnav" aria-label="Site">
   <a href="#hero" class="tn-brand">JOGLE</a>
-  <div class="tn-links"><a href="#journey">The journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant's journey</a><a href="#tally">Pies &amp; flat whites</a><a href="#book">The book</a><a href="kit.html" class="tn-kit">🎒 Kit list &amp; stats</a></div>
+  <div class="tn-links"><a href="#journey">The journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant's journey</a><a href="#tally">Pies &amp; flat whites</a><a href="#soundtrack">Soundtrack</a><a href="#book">The book</a><a href="kit.html" class="tn-kit">🎒 Kit list &amp; stats</a></div>
 </nav>
 <header id="hero">
   <div class="mosaic" id="mosaic" aria-hidden="true"></div>
@@ -46,7 +46,7 @@
   <div class="intro-text">
     <p class="dropcap" id="siteIntro"></p>
   </div>
-  <div class="jump"><span>Jump to</span><a href="#journey">The journey, day by day</a><a href="#angels">♥ Trail angels</a><a href="#grant">🚲 Grant's journey</a><a href="#tally">☕ Pies &amp; flat whites</a><a href="#numbers">The run in numbers</a><a href="#book">The book</a><a href="kit.html">🎒 Kit list &amp; stats</a></div>
+  <div class="jump"><span>Jump to</span><a href="#journey">The journey, day by day</a><a href="#angels">♥ Trail angels</a><a href="#grant">🚲 Grant's journey</a><a href="#tally">☕ Pies &amp; flat whites</a><a href="#soundtrack">🎧 The soundtrack</a><a href="#numbers">The run in numbers</a><a href="#book">The book</a><a href="kit.html">🎒 Kit list &amp; stats</a></div>
   <div class="how">
     <div><i>①</i><p><b>Read the chapter</b> in the book.</p></div>
     <div><i>②</i><p><b>Find the day</b> here — every photo sits on the map where it was taken.</p></div>
@@ -58,7 +58,7 @@
 <div id="hud" aria-live="polite">
   <div class="hud-left"><button id="dayMenuBtn" class="daybtn" title="Jump to a day (or use ← → keys)"><b id="hudDay">Day 1</b><span class="caret">▾</span></button><span id="hudDate"></span></div>
   <div class="hud-bars" id="hudBars" title="Jump to any day"></div>
-  <nav class="hud-links"><a href="#journey">Journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant</a><a href="#tally">Pies &amp; flat whites</a><a href="#numbers">Numbers</a><a href="#book">Book</a></nav>
+  <nav class="hud-links"><a href="#journey">Journey</a><a href="#angels">Trail angels</a><a href="#grant">Grant</a><a href="#tally">Pies &amp; flat whites</a><a href="#soundtrack">Music</a><a href="#numbers">Numbers</a><a href="#book">Book</a></nav>
   <a class="hud-kit" href="kit.html">🎒 Kit &amp; stats</a>
   <div class="hud-right"><span id="hudMile">Mile 0</span><span class="of"> / <span id="hudTotal"></span></span></div>
   <div class="hud-progress"><i id="hudProg"></i></div>
@@ -71,7 +71,7 @@
   <div class="mapcol">
     <div id="map"></div>
     <div class="map-ui">
-      <button id="dPhotos" class="tog on" title="Show or hide the photos on the map">📷 Photos on</button>
+      <button id="dPhotos" class="tog on" title="Show or hide the photos on the map">📷 Photos on</button><button id="dMusic" class="tog on" title="Show or hide the songs on the map">🎵 Music on</button>
       <button id="layerBtn" title="Switch map style">Satellite</button>
       <button id="exploreBtn2" title="Open the full map">⤢ Full map</button>
     </div>
@@ -114,6 +114,21 @@
   <p class="tally-lede">Everything that fuelled, delayed or surprised the run, counted from 48 days of journal posts. Tap a tile to see which days it happened.</p>
   <div class="tally-grid" id="tallyGrid"></div>
   <div class="tally-detail" id="tallyDetail" hidden><div class="td-head"><b id="tdTitle"></b><span id="tdNote"></span></div><div class="td-bars" id="tdBars"></div></div>
+</section>
+
+<!-- ============ SOUNDTRACK ============ -->
+<section id="soundtrack">
+  <p class="eyebrow dark">From my Spotify history</p>
+  <h2>The soundtrack</h2>
+  <p class="tally-lede">Every song that played in my ears between John o' Groats and Land's End, matched to the day, the time and roughly where on the road I was. Tap an artist or a song to see which days it carried me through, or pick a random moment.</p>
+  <div class="st-stats" id="stStats"></div>
+  <div class="st-days"><div class="st-head"><b>Minutes of music, day by day</b><span id="stDayNote">Tap a day to open it</span></div><div class="st-strip" id="stStrip"></div></div>
+  <div class="st-cols">
+    <div><h3>Most played artists</h3><ol class="st-list" id="stArtists"></ol></div>
+    <div><h3>Most played songs</h3><ol class="st-list" id="stTracks"></ol></div>
+  </div>
+  <div class="st-hours"><div class="st-head"><b>When the music played</b><span>Songs started, by hour of the day</span></div><div class="st-hbars" id="stHours"></div></div>
+  <div class="st-rand"><button id="stRandom">🎲 Random moment on the road</button><div id="stRandOut"></div></div>
 </section>
 
 <!-- ============ KIT TEASER ============ -->
